@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, Flame, PenLine, Plus, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Flame, PenLine, Plus, RotateCcw, Sparkles } from 'lucide-react';
 import type { HeatmapDay } from '../lib/storage';
 import type { DailyQueue } from '../types';
 import { Heatmap } from './Heatmap';
@@ -14,6 +14,8 @@ interface HomeViewProps {
   heatmapDays: HeatmapDay[];
   onStartStudy: () => void;
   onStartWrittenTest: () => void;
+  onPracticeWritingToday: () => void;
+  onRestartTodayCards: () => void;
   onLearnExtraWord: () => void;
   hasMoreUnseen: boolean;
 }
@@ -29,6 +31,8 @@ export function HomeView({
   heatmapDays,
   onStartStudy,
   onStartWrittenTest,
+  onPracticeWritingToday,
+  onRestartTodayCards,
   onLearnExtraWord,
   hasMoreUnseen,
 }: HomeViewProps) {
@@ -152,6 +156,40 @@ export function HomeView({
             </button>
           )}
         </div>
+
+        {queue.writtenTotalToday > 0 && (
+          <div
+            className="mt-4 flex flex-wrap items-center gap-2 border-t pt-4"
+            style={{ borderColor: 'var(--border)' }}
+          >
+            <button
+              id="btn-practice-writing-today"
+              type="button"
+              onClick={onPracticeWritingToday}
+              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors hover:opacity-85"
+              style={{
+                backgroundColor: 'var(--surface-muted)',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              <PenLine className="h-3.5 w-3.5" />
+              <span>Practice writing again</span>
+            </button>
+            <button
+              id="btn-restart-today"
+              type="button"
+              onClick={onRestartTodayCards}
+              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors hover:opacity-85"
+              style={{
+                backgroundColor: 'var(--surface-muted)',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Restart today&apos;s lesson</span>
+            </button>
+          </div>
+        )}
       </section>
 
       {/* Clean Progress Strip */}

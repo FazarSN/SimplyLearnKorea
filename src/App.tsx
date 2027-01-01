@@ -9,6 +9,7 @@ import {
   countMastered,
   getAllCards,
   getHeatmapDays,
+  getTodayWrittenTargetCards,
   loadState,
   markWrittenComplete,
   saveState,
@@ -26,6 +27,8 @@ export default function App() {
   const [state, setState] = useState<AppState>(() => loadState());
   const [view, setView] = useState<AppView>('home');
   const [extraWordLimit, setExtraWordLimit] = useState(0);
+  const [practiceStudyCards, setPracticeStudyCards] = useState<VocabCard[] | null>(null);
+  const [practiceWrittenCards, setPracticeWrittenCards] = useState<VocabCard[] | null>(null);
 
   const today = getLocalDateString();
 
@@ -78,6 +81,11 @@ export default function App() {
     [queue.dueCards, queue.newCards],
   );
 
+  const todayTargetCards = useMemo(
+    () => getTodayWrittenTargetCards(allCards, state, today),
+    [allCards, state, today],
+  );
+
   const unseenCount = useMemo(
     () => allCards.filter((c) => !state.reviews[c.id]).length,
     [allCards, state.reviews],
@@ -91,15 +99,43 @@ export default function App() {
   const learningCount = useMemo(() => countLearning(allCards, state), [allCards, state]);
   const heatmapDays = useMemo(() => getHeatmapDays(state.activity, 91, today), [state.activity, today]);
 
+  const navigate = (nextView: AppView) => {
+    setPracticeStudyCards(null);
+    setPracticeWrittenCards(null);
+    setView(nextView);
+  };
+
   const handleRate = (cardId: string, rating: ReviewRating) => {
+    if (practiceStudyCards !== null) {
+      setPracticeStudyCards((prev) => (prev ? prev.slice(1) : null));
+      return;
+    }
     setState((prev) => applyReview(prev, cardId, rating, today));
   };
 
   const handleCompleteWritten = (cardId: string) => {
+    if (practiceWrittenCards !== null) {
+      setPracticeWrittenCards((prev) => (prev ? prev.slice(1) : null));
+      return;
+    }
     setState((prev) => markWrittenComplete(prev, cardId, today));
   };
 
+  const handlePracticeWritingToday = () => {
+    setPracticeStudyCards(null);
+    setPracticeWrittenCards(todayTargetCards);
+    setView('written');
+  };
+
+  const handleRestartTodayCards = () => {
+    setPracticeWrittenCards(null);
+    setPracticeStudyCards(todayTargetCards);
+    setView('study');
+  };
+
   const handleLearnExtraWord = () => {
+    setPracticeStudyCards(null);
+    setPracticeWrittenCards(null);
     setExtraWordLimit((n) => n + 1);
     setView('study');
   };
@@ -134,6 +170,8 @@ export default function App() {
 
   const handleResetProgress = () => {
     setExtraWordLimit(0);
+    setPracticeStudyCards(null);
+    setPracticeWrittenCards(null);
     setState((prev) => ({
       ...prev,
       reviews: {},
@@ -143,14 +181,20 @@ export default function App() {
 
   const handleImportState = (nextState: AppState) => {
     setExtraWordLimit(0);
+    setPracticeStudyCards(null);
+    setPracticeWrittenCards(null);
     setState(nextState);
   };
+
+  const activeStudyCards = practiceStudyCards ?? studyCards;
+  const activeWrittenCards = practiceWrittenCards ?? queue.writtenPendingCards;
+  const isWrittenPractice = practiceWrittenCards !== null;
 
   return (
     <div className="min-h-dvh flex flex-col" style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}>
       <Navbar
         currentView={view === 'written' ? 'study' : view}
-        onNavigate={setView}
+        onNavigate={navigate}
         queueCount={studyCards.length + queue.writtenPendingCards.length}
       />
 
@@ -165,8 +209,10 @@ export default function App() {
             learningCount={learningCount}
             totalCards={allCards.length}
             heatmapDays={heatmapDays}
-            onStartStudy={() => setView('study')}
-            onStartWrittenTest={() => setView('written')}
+            onStartStudy={() => navigate('study')}
+            onStartWrittenTest={() => navigate('written')}
+            onPracticeWritingToday={handlePracticeWritingToday}
+            onRestartTodayCards={handleRestartTodayCards}
             onLearnExtraWord={handleLearnExtraWord}
             hasMoreUnseen={hasMoreUnseen}
           />
@@ -174,24 +220,34 @@ export default function App() {
 
         {view === 'study' && (
           <StudyView
-            cards={studyCards}
+            cards={activeStudyCards}
             reviews={state.reviews}
             autoPlayAudio={state.settings.autoPlayAudio}
             showExampleOnFront={state.settings.showExampleOnFront}
             hasMoreUnseen={hasMoreUnseen}
-            pendingWrittenCount={queue.writtenPendingCards.length}
+            pendingWrittenCount={
+              practiceStudyCards !== null ? todayTargetCards.length : queue.writtenPendingCards.length
+            }
             onRate={handleRate}
-            onStartWrittenTest={() => setView('written')}
-            onBackHome={() => setView('home')}
+            onStartWrittenTest={() => {
+              if (practiceStudyCards !== null) {
+                handlePracticeWritingToday();
+              } else {
+                navigate('written');
+              }
+            }}
+            onBackHome={() => navigate('home')}
             onLearnExtraWord={handleLearnExtraWord}
           />
         )}
 
         {view === 'written' && (
           <WrittenTestView
-            cards={queue.writtenPendingCards}
+            cards={activeWrittenCards}
+            isPractice={isWrittenPractice}
             onCompleteCard={handleCompleteWritten}
-            onBackHome={() => setView('home')}
+            onPracticeAgain={handlePracticeWritingToday}
+            onBackHome={() => navigate('home')}
           />
         )}
 

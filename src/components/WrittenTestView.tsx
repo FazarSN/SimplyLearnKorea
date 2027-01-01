@@ -6,7 +6,9 @@ import type { VocabCard } from '../types';
 
 interface WrittenTestViewProps {
   cards: VocabCard[];
+  isPractice?: boolean;
   onCompleteCard: (cardId: string) => void;
+  onPracticeAgain?: () => void;
   onBackHome: () => void;
 }
 
@@ -14,7 +16,9 @@ type WriteStage = 'guided' | 'recall';
 
 export function WrittenTestView({
   cards,
+  isPractice = false,
   onCompleteCard,
+  onPracticeAgain,
   onBackHome,
 }: WrittenTestViewProps) {
   const [stage, setStage] = useState<WriteStage>('guided');
@@ -43,21 +47,44 @@ export function WrittenTestView({
         >
           <CheckCircle2 className="h-8 w-8" />
         </div>
-        <h1 className="text-2xl font-semibold tracking-tight">Day complete!</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {isPractice ? 'Practice round done!' : 'Day complete!'}
+        </h1>
         <p className="mt-2 text-sm" style={{ color: 'var(--text-secondary)' }}>
           {completedCount > 0
-            ? `You passed the written test for ${completedCount} ${completedCount === 1 ? 'word' : 'words'} — both with and without example.`
+            ? `You wrote ${completedCount} ${completedCount === 1 ? 'word' : 'words'} twice — with example and from memory.`
             : 'All written tests are done for today. Nice work!'}
         </p>
-        <button
-          id="btn-written-back-home"
-          type="button"
-          onClick={onBackHome}
-          className="mt-7 rounded-2xl px-6 py-3.5 text-sm font-semibold text-white transition-colors"
-          style={{ backgroundColor: 'var(--accent)' }}
-        >
-          Back to Today
-        </button>
+        <div className="mt-7 flex flex-col gap-3 w-full sm:flex-row sm:justify-center">
+          <button
+            id="btn-written-back-home"
+            type="button"
+            onClick={onBackHome}
+            className="rounded-2xl px-6 py-3.5 text-sm font-semibold text-white transition-colors"
+            style={{ backgroundColor: 'var(--accent)' }}
+          >
+            Back to Today
+          </button>
+          {onPracticeAgain && (
+            <button
+              id="btn-written-practice-again"
+              type="button"
+              onClick={() => {
+                setCompletedCount(0);
+                setStage('guided');
+                onPracticeAgain();
+              }}
+              className="rounded-2xl border px-5 py-3.5 text-sm font-semibold transition-colors"
+              style={{
+                borderColor: 'var(--border)',
+                backgroundColor: 'var(--surface)',
+                color: 'var(--text)',
+              }}
+            >
+              Practice Again
+            </button>
+          )}
+        </div>
       </div>
     );
   }
