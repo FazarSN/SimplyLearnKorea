@@ -44,11 +44,11 @@ export const MINI_DIALOGUES_LEVEL1: MiniDialogue[] = [
     },
     writingTarget: {
       id: 'dlg:dlg12',
-      korean: '카드로 해요',
-      english: 'Pay by card',
+      korean: '카드로 계산해요',
+      english: 'Pay by card (polite)',
       partOfSpeech: 'phrase',
-      exampleKo: '카드로 계산할 수 있어요?',
-      exampleEn: 'Can I pay by card?',
+      exampleKo: '저는 카드로 계산해요.',
+      exampleEn: 'I pay by card.',
     },
   },
   {
@@ -119,8 +119,8 @@ export const MINI_DIALOGUES_LEVEL1: MiniDialogue[] = [
     },
     writingTarget: {
       id: 'dlg:dlg15',
-      korean: '똑바로 가요',
-      english: 'Go straight',
+      korean: '똑바로 가세요',
+      english: 'Please go straight',
       partOfSpeech: 'phrase',
       exampleKo: '이 길로 똑바로 가세요.',
       exampleEn: 'Please go straight down this road.',
@@ -182,7 +182,7 @@ export const MINI_DIALOGUES_LEVEL1: MiniDialogue[] = [
     titleKo: '지하철 갈아타기',
     situation: 'Confirming which exit and transfer line to take.',
     lines: [
-      { speaker: 'A', ko: '이 기차는 시청역에 가요?', en: 'Does this train go to City Hall Station?' },
+      { speaker: 'A', ko: '이 지하철은 시청역에 가요?', en: 'Does this subway train go to City Hall Station?' },
       { speaker: 'B', ko: '네, 하지만 다음 역에서 갈아타야 해요.', en: 'Yes, but you have to transfer at the next station.' },
       { speaker: 'A', ko: '몇 번 출구로 나가면 돼요?', en: 'Which exit should I take?' },
       { speaker: 'B', ko: '사 번 출구로 나가세요. 바로 앞이에요.', en: 'Take Exit 4. It is right in front.' },
@@ -195,7 +195,7 @@ export const MINI_DIALOGUES_LEVEL1: MiniDialogue[] = [
     writingTarget: {
       id: 'dlg:dlg18',
       korean: '갈아타요',
-      english: 'Transfer (transit)',
+      english: 'Transfer transit (polite)',
       partOfSpeech: 'verb',
       exampleKo: '다음 역에서 갈아타요.',
       exampleEn: 'I transfer at the next station.',

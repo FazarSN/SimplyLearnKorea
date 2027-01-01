@@ -75,6 +75,14 @@ describe('predicate conjugation', () => {
       presentPolite: '빨라요',
       pastPolite: '빨랐어요',
     });
+    expect(conjugatePredicate('얇다', 'adjective')).toMatchObject({
+      presentPolite: '얇아요',
+      pastPolite: '얇았어요',
+    });
+    expect(conjugatePredicate('오래되다', 'verb')).toMatchObject({
+      presentPolite: '오래돼요',
+      pastPolite: '오래됐어요',
+    });
   });
 });
 
@@ -89,6 +97,13 @@ describe('pure-Hangul pronunciation guide', () => {
     expect(getPronunciationGuide('맛있어요')).toMatchObject({ pronounced: '마시써요', hasShift: true });
     expect(getPronunciationGuide('한국어')).toMatchObject({ pronounced: '한구거', hasShift: true });
     expect(getPronunciationGuide('사과')).toMatchObject({ pronounced: '사과', hasShift: false });
+    expect(getPronunciationGuide('멋있다')).toMatchObject({ pronounced: '머딛따', hasShift: true });
+    expect(getPronunciationGuide('깨끗하다')).toMatchObject({ pronounced: '깨끄타다', hasShift: true });
+    expect(getPronunciationGuide('넓다')).toMatchObject({ pronounced: '널따', hasShift: true });
+    expect(getPronunciationGuide('편리하다')).toMatchObject({ pronounced: '펼리하다', hasShift: true });
+    expect(getPronunciationGuide('정류장')).toMatchObject({ pronounced: '정뉴장', hasShift: true });
+    expect(getPronunciationGuide('꽃집')).toMatchObject({ pronounced: '꼳찝', hasShift: true });
+    expect(getPronunciationGuide('햇빛')).toMatchObject({ pronounced: '핻삗', hasShift: true });
   });
 });
 

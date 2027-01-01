@@ -163,7 +163,7 @@ export const GRAMMAR_LESSONS: GuideLessonContent[] = [
     writingTarget: {
       id: 'gr:gr06',
       korean: '좋아요',
-      english: 'It is good / nice',
+      english: 'It is good / nice (polite)',
       partOfSpeech: 'adjective',
       exampleKo: '오늘 날씨가 좋아요.',
       exampleEn: 'The weather is nice today.',
@@ -264,7 +264,7 @@ export const GRAMMAR_LESSONS: GuideLessonContent[] = [
       'Telling time mixes both: 세 시 오 분 (3:05).',
     ],
     examples: [
-      { ko: '빵 두 개 주세요.', en: 'Please give me two breads.' },
+      { ko: '빵 두 개 주세요.', en: 'Please give me two pieces of bread.' },
       { ko: '오 분만 기다려 주세요.', en: 'Please wait just five minutes.' },
     ],
     quiz: {
@@ -278,7 +278,7 @@ export const GRAMMAR_LESSONS: GuideLessonContent[] = [
       english: 'Two (items)',
       partOfSpeech: 'counter',
       exampleKo: '빵 두 개 주세요.',
-      exampleEn: 'Please give me two breads.',
+      exampleEn: 'Please give me two pieces of bread.',
     },
   },
   {
@@ -303,7 +303,7 @@ export const GRAMMAR_LESSONS: GuideLessonContent[] = [
     writingTarget: {
       id: 'gr:gr11',
       korean: '추워요',
-      english: 'It is cold (weather)',
+      english: 'It is cold (polite)',
       partOfSpeech: 'adjective',
       exampleKo: '오늘 날씨가 정말 추워요.',
       exampleEn: 'The weather is really cold today.',

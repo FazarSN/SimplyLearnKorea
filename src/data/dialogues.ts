@@ -109,7 +109,7 @@ export const MINI_DIALOGUES: MiniDialogue[] = [
     writingTarget: {
       id: 'dlg:dlg04',
       korean: '어디예요',
-      english: 'Where is it?',
+      english: 'Where is it? (polite)',
       partOfSpeech: 'phrase',
       exampleKo: '실례합니다, 화장실이 어디예요?',
       exampleEn: 'Excuse me, where is the restroom?',
@@ -134,7 +134,7 @@ export const MINI_DIALOGUES: MiniDialogue[] = [
     writingTarget: {
       id: 'dlg:dlg05',
       korean: '얼마예요',
-      english: 'How much is it?',
+      english: 'How much is it? (polite)',
       partOfSpeech: 'phrase',
       exampleKo: '이 사과는 얼마예요?',
       exampleEn: 'How much is this apple?',
@@ -184,7 +184,7 @@ export const MINI_DIALOGUES: MiniDialogue[] = [
     writingTarget: {
       id: 'dlg:dlg07',
       korean: '누구예요',
-      english: 'Who is it?',
+      english: 'Who is it? (polite)',
       partOfSpeech: 'phrase',
       exampleKo: '저 사람은 누구예요?',
       exampleEn: 'Who is that person over there?',
@@ -197,7 +197,7 @@ export const MINI_DIALOGUES: MiniDialogue[] = [
     situation: 'Meeting a friend on time across the city.',
     lines: [
       { speaker: 'A', ko: '지금 어디예요?', en: 'Where are you now?' },
-      { speaker: 'B', ko: '지하철 역에 있어요. 조금 늦었어요, 미안해요.', en: 'I am at the subway station. I am a little late, sorry.' },
+      { speaker: 'B', ko: '지하철역에 있어요. 조금 늦었어요, 미안해요.', en: 'I am at the subway station. I am a little late, sorry.' },
       { speaker: 'A', ko: '괜찮아요. 지하철이 빨라요!', en: 'It is okay. The subway is fast!' },
       { speaker: 'B', ko: '오 분 안에 도착할게요.', en: 'I will arrive within five minutes.' },
     ],
@@ -209,7 +209,7 @@ export const MINI_DIALOGUES: MiniDialogue[] = [
     writingTarget: {
       id: 'dlg:dlg08',
       korean: '빨라요',
-      english: 'It is fast',
+      english: 'It is fast (polite)',
       partOfSpeech: 'adjective',
       exampleKo: '지하철이 빨라요!',
       exampleEn: 'The subway is fast!',

@@ -58,8 +58,8 @@ function getJungIdx(jamo: string): number {
 }
 
 function isBrightVowel(jung: number): boolean {
-  // ㅏ(0), ㅐ(1)? No, Korean vowel harmony counts ㅏ(0), ㅑ(2), ㅗ(8) — primarily ㅏ and ㅗ.
-  return jung === 0 || jung === 8;
+  // Korean vowel harmony counts bright vowels ㅏ(0), ㅑ(2), ㅗ(8), ㅘ(9), ㅛ(12).
+  return jung === 0 || jung === 2 || jung === 8 || jung === 9 || jung === 12;
 }
 
 export interface ConjugationInfo {
@@ -348,6 +348,15 @@ export function conjugatePredicate(
       ruleNote: 'ㅣ + 어 contracts to ㅕ (e.g. 마시다 → 마셔요)',
     };
   }
+  if (jung === getJungIdx('ㅚ')) {
+    const waeIdx = getJungIdx('ㅙ');
+    return {
+      dictionary: clean,
+      presentPolite: `${prefix}${composeHangul(cho, waeIdx, 0)}요`,
+      pastPolite: `${prefix}${composeHangul(cho, waeIdx, getJongIdx('ㅆ'))}어요`,
+      ruleNote: 'ㅚ + 어 contracts to ㅙ (e.g. 되다 → 돼요)',
+    };
+  }
   if (jung === getJungIdx('ㅟ')) {
     return {
       dictionary: clean,
@@ -386,6 +395,9 @@ const WORD_PRONUNCIATION_OVERRIDES: Record<string, { pronounced: string; note: s
   있습니다: { pronounced: '이씀니다', note: 'Liaison + nasalization (ㅂ + ㄴ → ㅁ + ㄴ)' },
   재미있다: { pronounced: '재미읻따', note: 'Coda ㅆ simplifies to ㄷ and tensifies ㄷ → ㄸ' },
   재미있어요: { pronounced: '재미이써요', note: 'Liaison: ㅆ links smoothly to 어 → 써' },
+  멋있다: { pronounced: '머딛따', note: 'Coda ㅅ/ㅆ neutralize to ㄷ and tensify ㄷ → ㄸ' },
+  멋있어요: { pronounced: '머디써요', note: 'Coda ㅅ neutralizes to ㄷ, ㅆ links smoothly to 어' },
+  앉다: { pronounced: '안따', note: 'Double batchim ㄵ simplifies to ㄴ and tensifies ㄷ → ㄸ' },
   감사합니다: { pronounced: '감사함니다', note: 'Nasalization: ㅂ before ㄴ sounds like ㅁ' },
   반갑습니다: { pronounced: '반갑씀니다', note: 'Tensification (ㅅ→ㅆ) + nasalization (ㅂ→ㅁ)' },
   죄송합니다: { pronounced: '죄송함니다', note: 'Nasalization: ㅂ before ㄴ sounds like ㅁ' },
@@ -421,6 +433,22 @@ const DOUBLE_BATCHIM_SPLIT: Record<string, [string, string]> = {
   ㅀ: ['ㄹ', 'ㅎ'],
   ㅄ: ['ㅂ', 'ㅆ'],
 };
+
+const DOUBLE_BATCHIM_CODA: Record<string, string> = {
+  ㄳ: 'ㄱ',
+  ㄵ: 'ㄴ',
+  ㄶ: 'ㄴ',
+  ㄺ: 'ㄱ',
+  ㄻ: 'ㅁ',
+  ㄼ: 'ㄹ',
+  ㄽ: 'ㄹ',
+  ㄾ: 'ㄹ',
+  ㄿ: 'ㅂ',
+  ㅀ: 'ㄹ',
+  ㅄ: 'ㅂ',
+};
+
+const DOUBLE_BATCHIM_TENSIFIES = new Set(['ㄵ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ']);
 
 const ASPIRATION_MAP: Record<string, string> = {
   ㄱ: 'ㅋ',
@@ -501,13 +529,25 @@ function applyWordPhonology(word: string): { pronounced: string; note?: string }
       }
     }
 
-    // 2b. Obstruent + ㅎ aspiration (ㄱ/ㄷ/ㅂ/ㅈ + ㅎ → ㅋ/ㅌ/ㅍ/ㅊ)
-    if (nextChoJamo === 'ㅎ' && ASPIRATION_MAP[jongJamo]) {
-      const aspirated = ASPIRATION_MAP[jongJamo];
-      chars[i] = composeHangul(cur.cho, cur.jung, 0);
-      chars[i + 1] = composeHangul(getChoIdx(aspirated), next.jung, next.jong);
-      primaryNote = primaryNote ?? `Aspiration: ${jongJamo} + ㅎ merges into ${aspirated}`;
-      continue;
+    // 2b. Obstruent + ㅎ aspiration (ㄱ/ㄷ/ㅂ/ㅈ + ㅎ → ㅋ/ㅌ/ㅍ/ㅊ, including neutralized codas)
+    const neutralCoda = DOUBLE_BATCHIM_CODA[jongJamo] ?? CODA_NEUTRAL[jongJamo] ?? jongJamo;
+    if (nextChoJamo === 'ㅎ') {
+      const split = DOUBLE_BATCHIM_SPLIT[jongJamo];
+      if (split && ASPIRATION_MAP[split[1]]) {
+        const [stay, move] = split;
+        const aspirated = ASPIRATION_MAP[move];
+        chars[i] = composeHangul(cur.cho, cur.jung, getJongIdx(stay));
+        chars[i + 1] = composeHangul(getChoIdx(aspirated), next.jung, next.jong);
+        primaryNote = primaryNote ?? `Aspiration: ${move} + ㅎ merges into ${aspirated}`;
+        continue;
+      }
+      if (ASPIRATION_MAP[neutralCoda]) {
+        const aspirated = ASPIRATION_MAP[neutralCoda];
+        chars[i] = composeHangul(cur.cho, cur.jung, 0);
+        chars[i + 1] = composeHangul(getChoIdx(aspirated), next.jung, next.jong);
+        primaryNote = primaryNote ?? `Aspiration: ${jongJamo} + ㅎ merges into ${aspirated}`;
+        continue;
+      }
     }
 
     // 3. Liaison (연음): non-ㅇ batchim before ㅇ vowel
@@ -525,34 +565,76 @@ function applyWordPhonology(word: string): { pronounced: string; note?: string }
       continue;
     }
 
-    // 4. Nasalization (비음화): obstruent before ㄴ or ㅁ
-    const neutral = CODA_NEUTRAL[jongJamo] ?? jongJamo;
+    const coda = neutralCoda;
+
+    // 4a. Liquidization (유음화): ㄴ+ㄹ or ㄹ+ㄴ → ㄹ+ㄹ
+    if ((coda === 'ㄴ' && nextChoJamo === 'ㄹ') || (coda === 'ㄹ' && nextChoJamo === 'ㄴ')) {
+      chars[i] = composeHangul(cur.cho, cur.jung, getJongIdx('ㄹ'));
+      chars[i + 1] = composeHangul(getChoIdx('ㄹ'), next.jung, next.jong);
+      primaryNote = primaryNote ?? `Liquidization: ${jongJamo} + ${nextChoJamo} blends smoothly into ㄹ + ㄹ`;
+      continue;
+    }
+
+    // 4b. Obstruent/nasal + ㄹ → ㄴ (e.g. 동료 → [동뇨], 정류장 → [정뉴장])
+    if (
+      (coda === 'ㄱ' || coda === 'ㅂ' || coda === 'ㅁ' || coda === 'ㅇ') &&
+      nextChoJamo === 'ㄹ'
+    ) {
+      if (coda === 'ㄱ') {
+        chars[i] = composeHangul(cur.cho, cur.jung, getJongIdx('ㅇ'));
+      } else if (coda === 'ㅂ') {
+        chars[i] = composeHangul(cur.cho, cur.jung, getJongIdx('ㅁ'));
+      }
+      chars[i + 1] = composeHangul(getChoIdx('ㄴ'), next.jung, next.jong);
+      primaryNote = primaryNote ?? `Nasalization: ㄹ after ${jongJamo} sounds like ㄴ`;
+      continue;
+    }
+
+    // 4c. Nasalization (비음화): obstruent before ㄴ or ㅁ
     if (nextChoJamo === 'ㄴ' || nextChoJamo === 'ㅁ') {
-      if (neutral === 'ㄱ') {
+      if (coda === 'ㄱ') {
         chars[i] = composeHangul(cur.cho, cur.jung, getJongIdx('ㅇ'));
         primaryNote = primaryNote ?? `Nasalization: ${jongJamo} before ${nextChoJamo} sounds like ㅇ`;
         continue;
       }
-      if (neutral === 'ㅂ') {
+      if (coda === 'ㅂ') {
         chars[i] = composeHangul(cur.cho, cur.jung, getJongIdx('ㅁ'));
         primaryNote = primaryNote ?? `Nasalization: ${jongJamo} before ${nextChoJamo} sounds like ㅁ`;
         continue;
       }
-      if (neutral === 'ㄷ') {
+      if (coda === 'ㄷ') {
         chars[i] = composeHangul(cur.cho, cur.jung, getJongIdx('ㄴ'));
         primaryNote = primaryNote ?? `Nasalization: ${jongJamo} before ${nextChoJamo} sounds like ㄴ`;
         continue;
       }
     }
 
-    // 5. Obstruent tensification
+    // 5. Coda simplification/neutralization + obstruent tensification before consonants
+    if (coda !== jongJamo) {
+      chars[i] = composeHangul(cur.cho, cur.jung, getJongIdx(coda));
+      primaryNote = primaryNote ?? `Coda shift: final ${jongJamo} simplifies to ${coda}`;
+    }
     if (
-      (neutral === 'ㄱ' || neutral === 'ㄷ' || neutral === 'ㅂ') &&
+      (coda === 'ㄱ' || coda === 'ㄷ' || coda === 'ㅂ' || DOUBLE_BATCHIM_TENSIFIES.has(jongJamo)) &&
       TENSE_MAP[nextChoJamo]
     ) {
       const tense = TENSE_MAP[nextChoJamo];
       chars[i + 1] = composeHangul(getChoIdx(tense), next.jung, next.jong);
       primaryNote = primaryNote ?? `Tensification: ${jongJamo} before ${nextChoJamo} sharpens it to ${tense}`;
+    }
+  }
+
+  // Word-final coda neutralization / double-batchim simplification
+  if (chars.length > 0) {
+    const lastIdx = chars.length - 1;
+    const last = decomposeHangul(chars[lastIdx]);
+    if (last && last.jong > 0) {
+      const lastJong = JONGSEONG[last.jong];
+      const finalCoda = DOUBLE_BATCHIM_CODA[lastJong] ?? CODA_NEUTRAL[lastJong];
+      if (finalCoda && finalCoda !== lastJong) {
+        chars[lastIdx] = composeHangul(last.cho, last.jung, getJongIdx(finalCoda));
+        primaryNote = primaryNote ?? `Coda shift: final ${lastJong} simplifies to ${finalCoda}`;
+      }
     }
   }
 
@@ -603,13 +685,14 @@ const PROTECTED_WORDS = new Set<string>([
   '다시', '아직', '너무', '참', '꼭', '더', '잘', '무슨', '몇', '어떤', '조심히',
   '주세요', '있어요', '없어요', '아니요', '안녕하세요', '감사합니다', '죄송합니다',
   '고마워요', '미안해요', '괜찮아요', '알겠습니다', '모르겠어요', '반갑습니다',
-  '수고했어요', '어때요', '뭐예요', '얼마예요', '누구예요', '어디예요',
+  '수고했어요', '어때요',
   '시계', '김치찌개', '고양이', '일기', '문법', '정답', '냉장고', '과일', '음식',
   '커피', '우유', '요리', '영화관', '화장실', '지하철', '편의점', '도서관', '대학교',
   '회사원', '생일', '현금', '출구', '오른쪽', '계세요', '가세요', '오세요',
 ]);
 
 const MULTI_AFFIXES: { affix: string; role: string }[] = [
+  { affix: '에는', role: 'time / location + topic focus' },
   { affix: '에서', role: 'location of action (at/in/from)' },
   { affix: '으로', role: 'direction / means (toward/by)' },
   { affix: '에게', role: 'to (a person)' },
@@ -639,6 +722,7 @@ const MULTI_AFFIXES: { affix: string; role: string }[] = [
   { affix: '어요', role: 'polite present ending' },
   { affix: '아요', role: 'polite present ending' },
   { affix: '해요', role: 'polite present ending (하다)' },
+  { affix: '고', role: 'and / connecting ending' },
 ];
 
 const SINGLE_PARTICLES: { affix: string; role: string; requires: 'batchim' | 'vowel' | 'vowelOrRieul' | 'any' }[] = [
@@ -673,6 +757,9 @@ function getTargetForms(card?: VocabCard): Set<string> {
     const stem = card.korean.slice(0, -1);
     if (stem.length >= 1) forms.add(stem);
     if (stem.endsWith('하')) forms.add(`${stem.slice(0, -1)}해`);
+  }
+  for (const form of EXPLICIT_CLOZE_SURFACE[card.id] ?? []) {
+    forms.add(form);
   }
   return forms;
 }
@@ -883,7 +970,7 @@ const EXPLICIT_CLOZE_SURFACE: Record<string, string[]> = {
   l1_v62: ['소개할게요'],
   l1_a11: ['두꺼운'],
   l1_a13: ['새로운'],
-  l1_a14: ['오래된'],
+  l1_a14: ['오래됐어요', '오래된'],
   l1_a22: ['시원한'],
   l1_a45: ['유명한'],
   l1_n09: ['스무'],

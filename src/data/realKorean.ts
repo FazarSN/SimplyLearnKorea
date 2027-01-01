@@ -51,7 +51,7 @@ export const REAL_KOREAN_LESSONS: GuideLessonContent[] = [
     writingTarget: {
       id: 'rk:rk02',
       korean: '맛있어요',
-      english: 'It is delicious',
+      english: 'It is delicious (polite)',
       partOfSpeech: 'phrase',
       exampleKo: '이 음식이 정말 맛있어요.',
       exampleEn: 'This food is really delicious.',
@@ -120,11 +120,11 @@ export const REAL_KOREAN_LESSONS: GuideLessonContent[] = [
     summary: 'Native Korean numbers 1–4 shorten slightly right before a counter like 개, 명, or 시.',
     points: [
       '하나 → 한 (한 개), 둘 → 두 (두 개), 셋 → 세 (세 개), 넷 → 네 (네 개).',
-      'Put the noun first, then the number, then the counter: 빵 두 개 (two breads).',
+      'Put the noun first, then the number, then the counter: 빵 두 개 (two pieces of bread).',
       'Use 명 for people (두 명) and 시 for clock hours (세 시).',
     ],
     examples: [
-      { ko: '빵 두 개 주세요.', en: 'Please give me two breads.' },
+      { ko: '빵 두 개 주세요.', en: 'Please give me two pieces of bread.' },
       { ko: '세 명이 왔어요.', en: 'Three people came.' },
     ],
     quiz: {
@@ -135,10 +135,10 @@ export const REAL_KOREAN_LESSONS: GuideLessonContent[] = [
     writingTarget: {
       id: 'rk:rk05',
       korean: '빵 두 개',
-      english: 'Two breads',
+      english: 'Two pieces of bread',
       partOfSpeech: 'phrase',
       exampleKo: '빵 두 개 주세요.',
-      exampleEn: 'Please give me two breads.',
+      exampleEn: 'Please give me two pieces of bread.',
     },
   },
   {

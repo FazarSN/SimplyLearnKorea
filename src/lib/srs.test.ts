@@ -23,24 +23,39 @@ import {
 } from './storage';
 
 describe('vocab & unified daily curriculum', () => {
-  it('contains 800 unique TOPIK I Level 1 words (200 Stage 1 + 600 Stage 2)', () => {
+  it('contains 800 unique TOPIK I Level 1 words (200 Stage 1 + 600 Stage 2) with pure-Hangul forms', () => {
     expect(BUILT_IN_VOCAB.length).toBe(200);
     expect(ALL_BUILT_IN_VOCAB.length).toBe(800);
 
     const ids = new Set<string>();
-    const koreanWords = new Set<string>();
     const dupIds: string[] = [];
-    const dupKorean: string[] = [];
+    const nonHangul: string[] = [];
+    const byKorean = new Map<string, typeof ALL_BUILT_IN_VOCAB>();
 
     for (const card of ALL_BUILT_IN_VOCAB) {
       if (ids.has(card.id)) dupIds.push(card.id);
       ids.add(card.id);
-      if (koreanWords.has(card.korean)) dupKorean.push(`${card.id}:${card.korean}`);
-      koreanWords.add(card.korean);
+      if (!/^[가-힣 ]+$/.test(card.korean)) {
+        nonHangul.push(`${card.id}:${card.korean}`);
+      }
+      const group = byKorean.get(card.korean) ?? [];
+      group.push(card);
+      byKorean.set(card.korean, group);
     }
 
     expect(dupIds).toEqual([]);
-    expect(dupKorean).toEqual([]);
+    expect(nonHangul).toEqual([]);
+
+    // Homonyms sharing the same Korean spelling must be clearly disambiguated by English & topic
+    const homonymKeys: string[] = [];
+    for (const [korean, group] of byKorean) {
+      if (group.length > 1) {
+        homonymKeys.push(korean);
+        expect(new Set(group.map((c) => c.english)).size).toBe(group.length);
+        expect(new Set(group.map((c) => c.topic)).size).toBe(group.length);
+      }
+    }
+    expect(homonymKeys.sort()).toEqual(['눈', '다리', '배', '분', '열', '팔'].sort());
   });
 
   it('builds 853 unified daily lessons preserving exact Stage 1 order first', () => {
@@ -54,7 +69,15 @@ describe('vocab & unified daily curriculum', () => {
       expect(seenIds.has(lesson.id)).toBe(false);
       seenIds.add(lesson.id);
       expect(lesson.writingTarget.korean.trim().length).toBeGreaterThan(0);
+      expect(lesson.writingTarget.korean).toMatch(/^[가-힣 ]+$/);
       expect(lesson.writingTarget.english.trim().length).toBeGreaterThan(0);
+
+      const quiz = lesson.guide?.quiz ?? lesson.dialogue?.quiz;
+      if (quiz) {
+        expect(quiz.correctIndex).toBeGreaterThanOrEqual(0);
+        expect(quiz.correctIndex).toBeLessThan(quiz.options.length);
+        expect(new Set(quiz.options).size).toBe(quiz.options.length);
+      }
     }
 
     expect(counts).toEqual({

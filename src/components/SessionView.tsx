@@ -14,6 +14,7 @@ import {
   Square,
   Volume2,
 } from 'lucide-react';
+import { TOPICS } from '../data/vocab';
 import { conjugatePredicate, diffKoreanAnswer, getPronunciationGuide } from '../lib/korean';
 import { speakKorean, speakKoreanSequence, speakKoreanSlow } from '../lib/speech';
 import { previewIntervals } from '../lib/srs';
@@ -27,6 +28,10 @@ import type {
   WritingTarget,
 } from '../types';
 import { SentenceXRay } from './SentenceXRay';
+
+const TOPIC_LABEL_MAP: Record<string, string> = Object.fromEntries(
+  TOPICS.map((t) => [t.id, t.label]),
+);
 
 interface SessionViewProps {
   dueCards: VocabCard[];
@@ -402,7 +407,9 @@ export function SessionView({
                       className="text-xs font-medium uppercase tracking-wider"
                       style={{ color: 'var(--text-tertiary)' }}
                     >
-                      {currentDue.partOfSpeech}
+                      {TOPIC_LABEL_MAP[currentDue.topic]
+                        ? `${TOPIC_LABEL_MAP[currentDue.topic]} · ${currentDue.partOfSpeech}`
+                        : currentDue.partOfSpeech}
                     </p>
                   </div>
 
