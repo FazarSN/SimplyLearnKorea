@@ -1,4 +1,4 @@
-import { BUILT_IN_VOCAB } from '../data/vocab';
+import { ALL_BUILT_IN_VOCAB } from '../data/vocabLevel1';
 import type { VocabCard } from '../types';
 import { normalizeKorean } from './storage';
 
@@ -149,6 +149,76 @@ const IRREGULAR_CONJUGATIONS: Record<string, Omit<ConjugationInfo, 'dictionary'>
     presentPolite: '골라요',
     pastPolite: '골랐어요',
     ruleNote: '르 irregular: 르 adds ㄹ to previous syllable + 아/어요',
+  },
+  기르다: {
+    presentPolite: '길러요',
+    pastPolite: '길렀어요',
+    ruleNote: '르 irregular: 르 adds ㄹ to previous syllable + 아/어요',
+  },
+  배부르다: {
+    presentPolite: '배불러요',
+    pastPolite: '배불렀어요',
+    ruleNote: '르 irregular: 르 adds ㄹ to previous syllable + 아/어요',
+  },
+  목마르다: {
+    presentPolite: '목말라요',
+    pastPolite: '목말랐어요',
+    ruleNote: '르 irregular: 르 adds ㄹ to previous syllable + 아/어요',
+  },
+  가볍다: {
+    presentPolite: '가벼워요',
+    pastPolite: '가벼웠어요',
+    ruleNote: 'ㅂ irregular: ㅂ drops and becomes 우 + 어요 → 워요',
+  },
+  두껍다: {
+    presentPolite: '두꺼워요',
+    pastPolite: '두꺼웠어요',
+    ruleNote: 'ㅂ irregular: ㅂ drops and becomes 우 + 어요 → 워요',
+  },
+  새롭다: {
+    presentPolite: '새로워요',
+    pastPolite: '새로웠어요',
+    ruleNote: 'ㅂ irregular: ㅂ drops and becomes 우 + 어요 → 워요',
+  },
+  더럽다: {
+    presentPolite: '더러워요',
+    pastPolite: '더러웠어요',
+    ruleNote: 'ㅂ irregular: ㅂ drops and becomes 우 + 어요 → 워요',
+  },
+  시끄럽다: {
+    presentPolite: '시끄러워요',
+    pastPolite: '시끄러웠어요',
+    ruleNote: 'ㅂ irregular: ㅂ drops and becomes 우 + 어요 → 워요',
+  },
+  어둡다: {
+    presentPolite: '어두워요',
+    pastPolite: '어두웠어요',
+    ruleNote: 'ㅂ irregular: ㅂ drops and becomes 우 + 어요 → 워요',
+  },
+  뜨겁다: {
+    presentPolite: '뜨거워요',
+    pastPolite: '뜨거웠어요',
+    ruleNote: 'ㅂ irregular: ㅂ drops and becomes 우 + 어요 → 워요',
+  },
+  차갑다: {
+    presentPolite: '차가워요',
+    pastPolite: '차가웠어요',
+    ruleNote: 'ㅂ irregular: ㅂ drops and becomes 우 + 어요 → 워요',
+  },
+  맵다: {
+    presentPolite: '매워요',
+    pastPolite: '매웠어요',
+    ruleNote: 'ㅂ irregular: ㅂ drops and becomes 우 + 어요 → 워요',
+  },
+  싱겁다: {
+    presentPolite: '싱거워요',
+    pastPolite: '싱거웠어요',
+    ruleNote: 'ㅂ irregular: ㅂ drops and becomes 우 + 어요 → 워요',
+  },
+  무섭다: {
+    presentPolite: '무서워요',
+    pastPolite: '무서웠어요',
+    ruleNote: 'ㅂ irregular: ㅂ drops and becomes 우 + 어요 → 워요',
   },
 };
 
@@ -526,7 +596,7 @@ export interface SentenceToken {
 }
 
 const PROTECTED_WORDS = new Set<string>([
-  ...BUILT_IN_VOCAB.map((c) => c.korean),
+  ...ALL_BUILT_IN_VOCAB.map((c) => c.korean),
   '사과', '시간', '우산', '사진', '사람', '가게', '어제', '오늘', '내일', '지금',
   '여기', '거기', '저기', '어디', '언제', '우리', '나중에', '항상', '가끔', '매일',
   '조금', '많이', '아주', '정말', '같이', '함께', '천천히', '일찍', '늦게', '먼저',
@@ -806,6 +876,17 @@ const EXPLICIT_CLOZE_SURFACE: Record<string, string[]> = {
   n11: ['일'],
   n12: ['이'],
   n13: ['삼'],
+  l1_v50: ['계산할게요'],
+  l1_v53: ['돌려줄게요'],
+  l1_v60: ['전화할게요'],
+  l1_v61: ['문자할게요'],
+  l1_v62: ['소개할게요'],
+  l1_a11: ['두꺼운'],
+  l1_a13: ['새로운'],
+  l1_a14: ['오래된'],
+  l1_a22: ['시원한'],
+  l1_a45: ['유명한'],
+  l1_n09: ['스무'],
 };
 
 function findClozeSpan(exampleKo: string, candidate: string): { before: string; answer: string; after: string } | null {

@@ -11,6 +11,12 @@ export const TOPICS: TopicMeta[] = [
   { id: 'numbers', label: 'Numbers & Counting', korean: '숫자' },
   { id: 'family', label: 'People & Family', korean: '가족' },
   { id: 'everyday', label: 'Everyday Things', korean: '일상' },
+  { id: 'health', label: 'Health & Body', korean: '건강' },
+  { id: 'transport', label: 'Transportation', korean: '교통' },
+  { id: 'nature', label: 'Weather & Nature', korean: '자연' },
+  { id: 'study', label: 'School & Study', korean: '공부' },
+  { id: 'hobbies', label: 'Hobbies & Media', korean: '취미' },
+  { id: 'expressions', label: 'Expressions', korean: '표현' },
   { id: 'custom', label: 'Custom Words', korean: '내 단어' },
 ];
 

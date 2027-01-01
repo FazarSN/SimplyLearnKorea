@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildDailyCurriculum } from '../data/dailyLessons';
 import { BUILT_IN_VOCAB } from '../data/vocab';
+import { ALL_BUILT_IN_VOCAB } from '../data/vocabLevel1';
 import {
   addDaysToDateString,
   calculateNextReview,
@@ -22,15 +23,29 @@ import {
 } from './storage';
 
 describe('vocab & unified daily curriculum', () => {
-  it('contains 200 unique curated TOPIK 1 words', () => {
+  it('contains 800 unique TOPIK I Level 1 words (200 Stage 1 + 600 Stage 2)', () => {
     expect(BUILT_IN_VOCAB.length).toBe(200);
-    const ids = new Set(BUILT_IN_VOCAB.map((c) => c.id));
-    expect(ids.size).toBe(200);
+    expect(ALL_BUILT_IN_VOCAB.length).toBe(800);
+
+    const ids = new Set<string>();
+    const koreanWords = new Set<string>();
+    const dupIds: string[] = [];
+    const dupKorean: string[] = [];
+
+    for (const card of ALL_BUILT_IN_VOCAB) {
+      if (ids.has(card.id)) dupIds.push(card.id);
+      ids.add(card.id);
+      if (koreanWords.has(card.korean)) dupKorean.push(`${card.id}:${card.korean}`);
+      koreanWords.add(card.korean);
+    }
+
+    expect(dupIds).toEqual([]);
+    expect(dupKorean).toEqual([]);
   });
 
-  it('builds 228 unified daily lessons interleaving words, grammar, dialogues, and real Korean', () => {
+  it('builds 853 unified daily lessons preserving exact Stage 1 order first', () => {
     const lessons = buildDailyCurriculum(BUILT_IN_VOCAB, []);
-    expect(lessons.length).toBe(228);
+    expect(lessons.length).toBe(853);
 
     const counts = { word: 0, grammar: 0, immersive: 0, real_korean: 0 };
     const seenIds = new Set<string>();
@@ -43,33 +58,38 @@ describe('vocab & unified daily curriculum', () => {
     }
 
     expect(counts).toEqual({
-      word: 200,
-      grammar: 12,
-      immersive: 10,
+      word: 800,
+      grammar: 27,
+      immersive: 20,
       real_korean: 6,
     });
 
-    // First 4 days: 3 spiral words then Grammar lesson 1
-    expect(lessons.slice(0, 4).map((l) => l.kind)).toEqual([
+    // Stage 1 sequence preserved identically (first 228 lessons)
+    const stage1 = lessons.slice(0, 228);
+    expect(stage1.slice(0, 4).map((l) => l.kind)).toEqual([
       'word',
       'word',
       'word',
       'grammar',
     ]);
-    // Next 4 days: 3 words then Mini-Dialogue 1
-    expect(lessons.slice(4, 8).map((l) => l.kind)).toEqual([
+    expect(stage1.slice(4, 8).map((l) => l.kind)).toEqual([
       'word',
       'word',
       'word',
       'immersive',
     ]);
-    // Next 4 days: 3 words then Real Korean 1
-    expect(lessons.slice(8, 12).map((l) => l.kind)).toEqual([
+    expect(stage1.slice(8, 12).map((l) => l.kind)).toEqual([
       'word',
       'word',
       'word',
       'real_korean',
     ]);
+
+    // Stage 2 starts right after lesson 228
+    const stage2 = lessons.slice(228);
+    expect(stage2.length).toBe(625);
+    expect(stage2.some((l) => l.kind === 'grammar')).toBe(true);
+    expect(stage2.some((l) => l.kind === 'immersive')).toBe(true);
   });
 
   it('prioritizes custom words ahead of built-in curriculum', () => {

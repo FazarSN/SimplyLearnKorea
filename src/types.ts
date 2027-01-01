@@ -9,6 +9,12 @@ export type TopicId =
   | 'numbers'
   | 'family'
   | 'everyday'
+  | 'health'
+  | 'transport'
+  | 'nature'
+  | 'study'
+  | 'hobbies'
+  | 'expressions'
   | 'custom';
 
 export interface TopicMeta {

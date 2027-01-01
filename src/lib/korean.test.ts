@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { BUILT_IN_VOCAB } from '../data/vocab';
+import { ALL_BUILT_IN_VOCAB } from '../data/vocabLevel1';
 import { orderUnseenCards } from '../data/curriculum';
 import { GRAMMAR_LESSONS } from '../data/grammar';
+import { GRAMMAR_LEVEL1_LESSONS } from '../data/grammarLevel1';
 import { MINI_DIALOGUES } from '../data/dialogues';
+import { MINI_DIALOGUES_LEVEL1 } from '../data/dialoguesLevel1';
 import { REAL_KOREAN_LESSONS } from '../data/realKorean';
 import { buildDailyCurriculum } from '../data/dailyLessons';
 import {
@@ -124,9 +127,9 @@ describe('syllable diff feedback', () => {
 });
 
 describe('sentence cloze builder', () => {
-  it('builds a valid exact-reconstruction cloze prompt for ALL 200 built-in cards', () => {
+  it('builds a valid exact-reconstruction cloze prompt for ALL 800 built-in cards', () => {
     const failures: string[] = [];
-    for (const card of BUILT_IN_VOCAB) {
+    for (const card of ALL_BUILT_IN_VOCAB) {
       const cloze = buildSentenceCloze(card);
       if (!cloze) {
         failures.push(`${card.id} (${card.korean}) in "${card.exampleKo}" -> null`);
@@ -187,15 +190,17 @@ describe('spiral curriculum & v1/v2 -> v3 state migration', () => {
 
     // Mid-day upgrade honors legacy raw card ID 'g01' inside writtenDone
     const lessons = buildDailyCurriculum(BUILT_IN_VOCAB, []);
-    const plan = buildDailyPlan(lessons, BUILT_IN_VOCAB, migrated, today);
+    const plan = buildDailyPlan(lessons, ALL_BUILT_IN_VOCAB, migrated, today);
     expect(plan.newLessons.length).toBe(0);
     expect(plan.writtenDoneToday).toBe(1);
     expect(plan.writtenPendingTargets.length).toBe(0);
   });
 
-  it('includes 12 grammar lessons, 10 mini-dialogues, and 6 real Korean lessons', () => {
+  it('includes 27 grammar lessons (12+15), 20 mini-dialogues (10+10), and 6 real Korean lessons', () => {
     expect(GRAMMAR_LESSONS.length).toBe(12);
+    expect(GRAMMAR_LEVEL1_LESSONS.length).toBe(15);
     expect(MINI_DIALOGUES.length).toBe(10);
+    expect(MINI_DIALOGUES_LEVEL1.length).toBe(10);
     expect(REAL_KOREAN_LESSONS.length).toBe(6);
   });
 });

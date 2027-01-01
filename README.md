@@ -4,16 +4,15 @@ A calm, ultra-simple, offline-first Korean learning PWA designed for learners wh
 
 One day = **one focused bite-sized lesson**, quick due reviews (if any), and a **2-step written check** (first with example, then without example).
 
-## How It Works (v0.3.0)
+## How It Works (v0.4.0 — Full TOPIK I Level 1)
 
-- **One Unified Daily Lesson Stream (`228` lessons):** Naturally rotates across:
-  1. **New Word** (200 curated TOPIK 1 words interleaved in spiral order, zero romanization)
-  2. **Grammar Lesson** (12 short 1-minute guides with quick check + writing practice)
-  3. **Mini-Dialogue** (10 everyday conversations with `Play` audio, tap-to-reveal English, quiz + writing practice)
-  4. **Real Korean** (6 practical sound-linking, politeness, counting & cultural tips)
-- **Built-In Sentence & Conjugation Help:** Polite present/past conjugation strips, pure-한글 spoken sound shifts (e.g., `먹어요 [머거요]`), tap-to-inspect `SentenceXRay` breakdowns, and dual-speed `ko-KR` audio (`1×` & `0.6×`).
+- **One Unified Daily Lesson Stream (`853` lessons):**
+  - **Stage 1 (`228` lessons — Foundation):** Original sequence preserved identically (`200` core words, `12` grammar, `10` mini-dialogues, `6` Real Korean tips).
+  - **Stage 2 (`625` lessons — TOPIK I Level 1):** Adds `600` high-frequency words across 14 practical topics (including Health & Body, Transportation, Weather & Nature, School & Study, Hobbies & Media, Expressions), `15` core grammar lessons (negation, ability, future, connectors, honorifics, comparisons, before/after, obligation, suggestions), and `10` new mini-dialogues & short reading passages.
+  - Zero romanization throughout.
+- **Built-In Sentence & Conjugation Help:** Polite present/past conjugation strips (including `ㅂ`, `ㄷ`, `르`, `ㅡ`, `하다` irregulars), pure-한글 spoken sound shifts (e.g., `먹어요 [머거요]`), tap-to-inspect `SentenceXRay` breakdowns, and dual-speed `ko-KR` audio (`1×` & `0.6×`).
 - **2-Step Daily Written Test:** Type each day's word or phrase correctly twice — **Step 1/2 with example**, **Step 2/2 without example** — with optional hints and gentle syllable-level diff feedback.
-- **3 Calm Tabs (`Today`, `Library`, `Settings`):** Replay today's lesson or writing drill anytime without touching your streak; browse words or jump straight into any guide/dialogue in **Library**; back up/restore JSON locally (`localStorage`, offline PWA).
+- **3 Calm Tabs (`Today`, `Library`, `Settings`):** Replay today's lesson or writing drill anytime without touching your streak; browse all `800` words or jump straight into any of the `53` guides & dialogues in **Library**; back up/restore JSON locally (`localStorage`, offline PWA).
 
 ## Local Development
 

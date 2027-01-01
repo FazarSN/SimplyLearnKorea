@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { buildDailyCurriculum, getSpecialLessons } from './data/dailyLessons';
 import { BUILT_IN_VOCAB } from './data/vocab';
+import { ALL_BUILT_IN_VOCAB } from './data/vocabLevel1';
 import {
   applyReview,
   buildDailyPlan,
@@ -66,7 +67,7 @@ export default function App() {
   }, [state.settings.theme]);
 
   const allCards = useMemo(
-    () => getAllCards(BUILT_IN_VOCAB, state.customCards),
+    () => getAllCards(ALL_BUILT_IN_VOCAB, state.customCards),
     [state.customCards],
   );
 
