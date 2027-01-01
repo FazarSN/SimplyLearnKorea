@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { MINI_DIALOGUES } from './data/dialogues';
+import { GRAMMAR_CARDS } from './data/grammar';
 import { BUILT_IN_VOCAB } from './data/vocab';
 import {
   applyReview,
@@ -9,13 +11,18 @@ import {
   countMastered,
   getAllCards,
   getHeatmapDays,
+  getLearnedCards,
   getTodayWrittenTargetCards,
+  getTrickyCards,
   loadState,
+  markDialogueCompleted,
+  markGrammarRead,
   markWrittenComplete,
   saveState,
 } from './lib/storage';
 import { getLocalDateString } from './lib/srs';
-import type { AppSettings, AppState, AppView, ReviewRating, VocabCard } from './types';
+import type { AppSettings, AppState, AppView, ReviewRating, TopicId, VocabCard } from './types';
+import { ComprehensionView } from './components/ComprehensionView';
 import { DeckView } from './components/DeckView';
 import { HomeView } from './components/HomeView';
 import { Navbar } from './components/Navbar';
@@ -29,6 +36,8 @@ export default function App() {
   const [extraWordLimit, setExtraWordLimit] = useState(0);
   const [practiceStudyCards, setPracticeStudyCards] = useState<VocabCard[] | null>(null);
   const [practiceWrittenCards, setPracticeWrittenCards] = useState<VocabCard[] | null>(null);
+  const [practiceWrittenSource, setPracticeWrittenSource] = useState<VocabCard[]>([]);
+  const [practiceLabel, setPracticeLabel] = useState<string | undefined>(undefined);
 
   const today = getLocalDateString();
 
@@ -86,6 +95,8 @@ export default function App() {
     [allCards, state, today],
   );
 
+  const learnedCards = useMemo(() => getLearnedCards(allCards, state), [allCards, state]);
+  const trickyCards = useMemo(() => getTrickyCards(allCards, state, 10), [allCards, state]);
   const unseenCount = useMemo(
     () => allCards.filter((c) => !state.reviews[c.id]).length,
     [allCards, state.reviews],
@@ -99,9 +110,41 @@ export default function App() {
   const learningCount = useMemo(() => countLearning(allCards, state), [allCards, state]);
   const heatmapDays = useMemo(() => getHeatmapDays(state.activity, 91, today), [state.activity, today]);
 
+  const completedDialogues = state.completedDialogues ?? [];
+  const readGrammarIds = state.readGrammarIds ?? [];
+
+  const immerseStatus = useMemo(() => {
+    const nextDialogue = MINI_DIALOGUES.find(
+      (d) => learnedCards.length >= d.unlockAtWords && !completedDialogues.includes(d.id),
+    );
+    const nextGrammar = GRAMMAR_CARDS.find(
+      (g) => learnedCards.length >= g.unlockAtWords && !readGrammarIds.includes(g.id),
+    );
+    const hasNew = Boolean(nextDialogue || nextGrammar);
+    let hint: { title: string; subtitle: string } | null = null;
+    if (nextDialogue) {
+      hint = {
+        title: `Dialogue unlocked: ${nextDialogue.titleEn}`,
+        subtitle: `${nextDialogue.titleKo} · Listen & tap any line for X-Ray`,
+      };
+    } else if (nextGrammar) {
+      hint = {
+        title: `1-min grammar: ${nextGrammar.title}`,
+        subtitle: `${nextGrammar.patternKo} · Open Immerse to read`,
+      };
+    } else {
+      hint = {
+        title: 'Immerse: Dialogues & Grammar',
+        subtitle: `${completedDialogues.length}/${MINI_DIALOGUES.length} dialogues · ${readGrammarIds.length}/${GRAMMAR_CARDS.length} grammar notes`,
+      };
+    }
+    return { hasNew, hint };
+  }, [learnedCards.length, completedDialogues, readGrammarIds]);
+
   const navigate = (nextView: AppView) => {
     setPracticeStudyCards(null);
     setPracticeWrittenCards(null);
+    setPracticeLabel(undefined);
     setView(nextView);
   };
 
@@ -121,16 +164,41 @@ export default function App() {
     setState((prev) => markWrittenComplete(prev, cardId, today));
   };
 
-  const handlePracticeWritingToday = () => {
+  const startCustomWrittenPractice = (cards: VocabCard[], label: string) => {
+    if (cards.length === 0) return;
     setPracticeStudyCards(null);
-    setPracticeWrittenCards(todayTargetCards);
+    setPracticeWrittenSource(cards);
+    setPracticeWrittenCards(cards);
+    setPracticeLabel(label);
     setView('written');
+  };
+
+  const handlePracticeWritingToday = () => {
+    startCustomWrittenPractice(todayTargetCards, "Today's writing drill");
+  };
+
+  const handlePracticeAgain = () => {
+    if (practiceWrittenSource.length > 0) {
+      setPracticeWrittenCards(practiceWrittenSource);
+    } else {
+      startCustomWrittenPractice(todayTargetCards, "Today's writing drill");
+    }
   };
 
   const handleRestartTodayCards = () => {
     setPracticeWrittenCards(null);
     setPracticeStudyCards(todayTargetCards);
+    setPracticeLabel(undefined);
     setView('study');
+  };
+
+  const handlePracticeTricky = () => {
+    startCustomWrittenPractice(trickyCards, 'Tricky words drill');
+  };
+
+  const handlePracticeLearned = () => {
+    const sample = learnedCards.slice(0, 5);
+    startCustomWrittenPractice(sample, 'Learned words drill');
   };
 
   const handleLearnExtraWord = () => {
@@ -145,6 +213,18 @@ export default function App() {
       ...prev,
       settings: { ...prev.settings, ...patch },
     }));
+  };
+
+  const handlePinTopic = (topic: TopicId | null) => {
+    handleUpdateSettings({ pinnedTopic: topic });
+  };
+
+  const handleCompleteDialogue = (dialogueId: string) => {
+    setState((prev) => markDialogueCompleted(prev, dialogueId));
+  };
+
+  const handleReadGrammar = (grammarId: string) => {
+    setState((prev) => markGrammarRead(prev, grammarId));
   };
 
   const handleAddCustomCard = (card: Omit<VocabCard, 'id' | 'isCustom'>) => {
@@ -172,10 +252,13 @@ export default function App() {
     setExtraWordLimit(0);
     setPracticeStudyCards(null);
     setPracticeWrittenCards(null);
+    setPracticeWrittenSource([]);
     setState((prev) => ({
       ...prev,
       reviews: {},
       activity: {},
+      completedDialogues: [],
+      readGrammarIds: [],
     }));
   };
 
@@ -183,6 +266,7 @@ export default function App() {
     setExtraWordLimit(0);
     setPracticeStudyCards(null);
     setPracticeWrittenCards(null);
+    setPracticeWrittenSource([]);
     setState(nextState);
   };
 
@@ -196,6 +280,7 @@ export default function App() {
         currentView={view === 'written' ? 'study' : view}
         onNavigate={navigate}
         queueCount={studyCards.length + queue.writtenPendingCards.length}
+        hasNewImmerse={immerseStatus.hasNew}
       />
 
       <main className="flex-1">
@@ -208,11 +293,20 @@ export default function App() {
             masteredCount={masteredCount}
             learningCount={learningCount}
             totalCards={allCards.length}
+            learnedCount={learnedCards.length}
+            trickyCount={trickyCards.length}
+            curriculumOrder={state.settings.curriculumOrder}
+            pinnedTopic={state.settings.pinnedTopic}
+            includeCloze={state.settings.includeClozeInWrittenTest}
+            immerseHint={immerseStatus.hint}
             heatmapDays={heatmapDays}
             onStartStudy={() => navigate('study')}
             onStartWrittenTest={() => navigate('written')}
             onPracticeWritingToday={handlePracticeWritingToday}
             onRestartTodayCards={handleRestartTodayCards}
+            onPracticeTricky={handlePracticeTricky}
+            onPracticeLearned={handlePracticeLearned}
+            onOpenImmerse={() => navigate('immerse')}
             onLearnExtraWord={handleLearnExtraWord}
             hasMoreUnseen={hasMoreUnseen}
           />
@@ -244,10 +338,22 @@ export default function App() {
         {view === 'written' && (
           <WrittenTestView
             cards={activeWrittenCards}
+            includeCloze={state.settings.includeClozeInWrittenTest}
             isPractice={isWrittenPractice}
+            practiceLabel={practiceLabel}
             onCompleteCard={handleCompleteWritten}
-            onPracticeAgain={handlePracticeWritingToday}
+            onPracticeAgain={handlePracticeAgain}
             onBackHome={() => navigate('home')}
+          />
+        )}
+
+        {view === 'immerse' && (
+          <ComprehensionView
+            learnedCount={learnedCards.length}
+            completedDialogues={completedDialogues}
+            readGrammarIds={readGrammarIds}
+            onCompleteDialogue={handleCompleteDialogue}
+            onReadGrammar={handleReadGrammar}
           />
         )}
 
@@ -255,6 +361,9 @@ export default function App() {
           <DeckView
             cards={allCards}
             reviews={state.reviews}
+            pinnedTopic={state.settings.pinnedTopic}
+            onPinTopic={handlePinTopic}
+            onPracticeCards={startCustomWrittenPractice}
             onAddCustomCard={handleAddCustomCard}
             onDeleteCustomCard={handleDeleteCustomCard}
           />

@@ -60,6 +60,9 @@ export interface AppSettings {
   theme: 'light' | 'dark' | 'system';
   showExampleOnFront: boolean;
   autoPlayAudio: boolean;
+  curriculumOrder: 'spiral' | 'topic';
+  pinnedTopic: TopicId | null;
+  includeClozeInWrittenTest: boolean;
 }
 
 export interface AppState {
@@ -68,6 +71,8 @@ export interface AppState {
   reviews: Record<string, ReviewState>;
   activity: Record<string, ActivityEntry>;
   customCards: VocabCard[];
+  completedDialogues?: string[];
+  readGrammarIds?: string[];
 }
 
 export interface DailyQueue {
@@ -81,4 +86,4 @@ export interface DailyQueue {
   reviewsDoneToday: number;
 }
 
-export type AppView = 'home' | 'study' | 'written' | 'deck' | 'settings';
+export type AppView = 'home' | 'study' | 'written' | 'immerse' | 'deck' | 'settings';

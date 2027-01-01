@@ -127,6 +127,79 @@ export function SettingsView({
         </div>
       </section>
 
+      {/* Learning Path & Daily Test */}
+      <section className="surface-card rounded-2xl p-5 space-y-4">
+        <div className="space-y-2.5">
+          <div>
+            <h2 className="text-sm font-semibold">Learning Path</h2>
+            <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+              Spiral Path mixes greetings, verbs, food, and adjectives early so you build sentences faster.
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                { id: 'spiral', label: 'Spiral Path' },
+                { id: 'topic', label: 'Topic Order' },
+              ] as const
+            ).map((opt) => {
+              const active = state.settings.curriculumOrder === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  id={`btn-order-${opt.id}`}
+                  type="button"
+                  onClick={() => onUpdateSettings({ curriculumOrder: opt.id })}
+                  className="rounded-xl border py-2.5 text-xs font-semibold transition-colors"
+                  style={{
+                    borderColor: active ? 'var(--accent)' : 'var(--border)',
+                    backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
+                    color: active ? 'var(--accent-text)' : 'var(--text-secondary)',
+                  }}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+          {state.settings.pinnedTopic && (
+            <div
+              className="flex items-center justify-between rounded-xl px-3 py-2 text-xs"
+              style={{ backgroundColor: 'var(--surface-muted)', color: 'var(--text-secondary)' }}
+            >
+              <span>
+                Pinned topic: <strong style={{ color: 'var(--text)' }}>{state.settings.pinnedTopic}</strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => onUpdateSettings({ pinnedTopic: null })}
+                className="font-semibold"
+                style={{ color: 'var(--accent-text)' }}
+              >
+                Clear pin
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="border-t pt-4" style={{ borderColor: 'var(--border)' }}>
+          <label className="flex items-center justify-between gap-4 cursor-pointer">
+            <div>
+              <span className="block text-sm font-medium">Sentence cloze in written test (Step 3)</span>
+              <span className="block text-xs" style={{ color: 'var(--text-secondary)' }}>
+                Adds a fill-in-the-blank sentence prompt after memory recall.
+              </span>
+            </div>
+            <input
+              type="checkbox"
+              checked={state.settings.includeClozeInWrittenTest}
+              onChange={(e) => onUpdateSettings({ includeClozeInWrittenTest: e.target.checked })}
+              className="h-4 w-4 accent-[#0f766e]"
+            />
+          </label>
+        </div>
+      </section>
+
       {/* Appearance & Study Preferences */}
       <section className="surface-card rounded-2xl p-5 space-y-5">
         <div className="space-y-2.5">

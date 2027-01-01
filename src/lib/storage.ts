@@ -4,8 +4,10 @@ import type {
   AppState,
   DailyQueue,
   ReviewRating,
+  TopicId,
   VocabCard,
 } from '../types';
+import { orderUnseenCards } from '../data/curriculum';
 import {
   addDaysToDateString,
   calculateNextReview,
@@ -15,14 +17,31 @@ import {
 } from './srs';
 
 export const STORAGE_KEY = 'simply-learn-korea:v1';
-export const CURRENT_VERSION = 1;
+export const CURRENT_VERSION = 2;
 
 export const DEFAULT_SETTINGS: AppSettings = {
   dailyNewGoal: 1,
   theme: 'system',
   showExampleOnFront: false,
   autoPlayAudio: false,
+  curriculumOrder: 'spiral',
+  pinnedTopic: null,
+  includeClozeInWrittenTest: true,
 };
+
+const VALID_TOPICS = new Set<TopicId>([
+  'greetings',
+  'pronouns',
+  'verbs',
+  'adjectives',
+  'food',
+  'places',
+  'time',
+  'numbers',
+  'family',
+  'everyday',
+  'custom',
+]);
 
 export function createDefaultState(): AppState {
   return {
@@ -31,6 +50,8 @@ export function createDefaultState(): AppState {
     reviews: {},
     activity: {},
     customCards: [],
+    completedDialogues: [],
+    readGrammarIds: [],
   };
 }
 
@@ -47,6 +68,12 @@ export function loadState(): AppState {
 }
 
 export function normalizeState(parsed: Partial<AppState>): AppState {
+  const rawPinned = parsed.settings?.pinnedTopic;
+  const pinnedTopic: TopicId | null =
+    typeof rawPinned === 'string' && VALID_TOPICS.has(rawPinned as TopicId)
+      ? (rawPinned as TopicId)
+      : null;
+
   const settings: AppSettings = {
     dailyNewGoal:
       typeof parsed.settings?.dailyNewGoal === 'number' &&
@@ -62,6 +89,13 @@ export function normalizeState(parsed: Partial<AppState>): AppState {
         : DEFAULT_SETTINGS.theme,
     showExampleOnFront: Boolean(parsed.settings?.showExampleOnFront),
     autoPlayAudio: Boolean(parsed.settings?.autoPlayAudio),
+    curriculumOrder:
+      parsed.settings?.curriculumOrder === 'topic' ? 'topic' : DEFAULT_SETTINGS.curriculumOrder,
+    pinnedTopic,
+    includeClozeInWrittenTest:
+      typeof parsed.settings?.includeClozeInWrittenTest === 'boolean'
+        ? parsed.settings.includeClozeInWrittenTest
+        : DEFAULT_SETTINGS.includeClozeInWrittenTest,
   };
 
   return {
@@ -74,6 +108,12 @@ export function normalizeState(parsed: Partial<AppState>): AppState {
           (c): c is VocabCard =>
             Boolean(c && typeof c.id === 'string' && typeof c.korean === 'string' && typeof c.english === 'string'),
         )
+      : [],
+    completedDialogues: Array.isArray(parsed.completedDialogues)
+      ? parsed.completedDialogues.filter((id): id is string => typeof id === 'string')
+      : [],
+    readGrammarIds: Array.isArray(parsed.readGrammarIds)
+      ? parsed.readGrammarIds.filter((id): id is string => typeof id === 'string')
       : [],
   };
 }
@@ -93,6 +133,31 @@ export function getAllCards(builtInCards: VocabCard[], customCards: VocabCard[])
 
 export function normalizeKorean(text: string): string {
   return text.normalize('NFC').trim().replace(/\s+/g, ' ');
+}
+
+export function getLearnedCards(allCards: VocabCard[], state: AppState): VocabCard[] {
+  return allCards.filter((c) => Boolean(state.reviews[c.id]));
+}
+
+export function getTrickyCards(
+  allCards: VocabCard[],
+  state: AppState,
+  limit: number = 10,
+): VocabCard[] {
+  return allCards
+    .filter((c) => {
+      const rev = state.reviews[c.id];
+      return Boolean(rev && (rev.lapses > 0 || rev.ease < 2.5));
+    })
+    .sort((a, b) => {
+      const ra = state.reviews[a.id];
+      const rb = state.reviews[b.id];
+      if ((rb?.lapses ?? 0) !== (ra?.lapses ?? 0)) {
+        return (rb?.lapses ?? 0) - (ra?.lapses ?? 0);
+      }
+      return (ra?.ease ?? 2.5) - (rb?.ease ?? 2.5);
+    })
+    .slice(0, limit);
 }
 
 export function getTodayWrittenTargetCards(
@@ -140,6 +205,24 @@ export function markWrittenComplete(
   };
 }
 
+export function markDialogueCompleted(state: AppState, dialogueId: string): AppState {
+  const prev = state.completedDialogues ?? [];
+  if (prev.includes(dialogueId)) return state;
+  return {
+    ...state,
+    completedDialogues: [...prev, dialogueId],
+  };
+}
+
+export function markGrammarRead(state: AppState, grammarId: string): AppState {
+  const prev = state.readGrammarIds ?? [];
+  if (prev.includes(grammarId)) return state;
+  return {
+    ...state,
+    readGrammarIds: [...prev, grammarId],
+  };
+}
+
 export function buildDailyQueue(
   allCards: VocabCard[],
   state: AppState,
@@ -164,9 +247,15 @@ export function buildDailyQueue(
     return da.localeCompare(db);
   });
 
+  const orderedUnseen = orderUnseenCards(
+    unseenCards,
+    state.settings.curriculumOrder,
+    state.settings.pinnedTopic,
+  );
+
   const todayActivity: ActivityEntry = state.activity[today] ?? { reviews: 0, newWords: 0 };
   const newRemainingToday = Math.max(0, state.settings.dailyNewGoal - todayActivity.newWords);
-  const newCards = unseenCards.slice(0, newRemainingToday);
+  const newCards = orderedUnseen.slice(0, newRemainingToday);
 
   const writtenDoneSet = new Set(todayActivity.writtenDone ?? []);
   const writtenTargets = getTodayWrittenTargetCards(allCards, state, today);

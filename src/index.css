@@ -89,9 +89,8 @@
 }
 
 .flashcard-inner {
-  position: relative;
+  display: grid;
   width: 100%;
-  min-height: 360px;
   transform-style: preserve-3d;
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -101,8 +100,8 @@
 }
 
 .flashcard-face {
-  position: absolute;
-  inset: 0;
+  grid-area: 1 / 1;
+  min-height: 360px;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   background-color: var(--surface);
@@ -113,6 +112,14 @@
 
 .flashcard-back {
   transform: rotateY(180deg);
+}
+
+.flashcard-inner:not(.is-flipped) .flashcard-back {
+  pointer-events: none;
+}
+
+.flashcard-inner.is-flipped .flashcard-front {
+  pointer-events: none;
 }
 
 @keyframes fadeSlideUp {

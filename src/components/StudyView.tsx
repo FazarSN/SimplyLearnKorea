@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, CheckCircle2, PenLine, Plus, RotateCw, Volume2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, PenLine, Plus, RotateCw, Volume2 } from 'lucide-react';
 import { TOPICS } from '../data/vocab';
-import { speakKorean } from '../lib/speech';
+import { conjugatePredicate, getPronunciationGuide } from '../lib/korean';
+import { speakKorean, speakKoreanSlow } from '../lib/speech';
 import { previewIntervals } from '../lib/srs';
 import type { ReviewRating, ReviewState, VocabCard } from '../types';
+import { SentenceXRay } from './SentenceXRay';
 
 interface StudyViewProps {
   cards: VocabCard[];
@@ -44,21 +46,20 @@ export function StudyView({
   onLearnExtraWord,
 }: StudyViewProps) {
   const [flipped, setFlipped] = useState(false);
-  const [initialCount, setInitialCount] = useState(cards.length);
+  const [showXRay, setShowXRay] = useState(false);
   const [completedCount, setCompletedCount] = useState(0);
 
   const currentCard = cards[0];
   const topicMeta = currentCard ? TOPICS.find((t) => t.id === currentCard.topic) : undefined;
   const intervals = currentCard ? previewIntervals(reviews[currentCard.id], currentCard.id) : null;
-
-  useEffect(() => {
-    if (cards.length > initialCount) {
-      setInitialCount(cards.length + completedCount);
-    }
-  }, [cards.length, initialCount, completedCount]);
+  const wordPron = currentCard ? getPronunciationGuide(currentCard.korean) : null;
+  const conjugation = currentCard
+    ? conjugatePredicate(currentCard.korean, currentCard.partOfSpeech)
+    : null;
 
   useEffect(() => {
     setFlipped(false);
+    setShowXRay(false);
     if (currentCard && autoPlayAudio) {
       const timer = window.setTimeout(() => speakKorean(currentCard.korean), 180);
       return () => window.clearTimeout(timer);
@@ -71,6 +72,7 @@ export function StudyView({
       onRate(currentCard.id, rating);
       setCompletedCount((c) => c + 1);
       setFlipped(false);
+      setShowXRay(false);
     },
     [currentCard, onRate],
   );
@@ -111,7 +113,7 @@ export function StudyView({
         </h1>
         <p className="mt-2 text-sm" style={{ color: 'var(--text-secondary)' }}>
           {needsWritten
-            ? `Write ${pendingWrittenCount} ${pendingWrittenCount === 1 ? 'word' : 'words'} twice — first with example, then from memory — to finish your day.`
+            ? `Write ${pendingWrittenCount} ${pendingWrittenCount === 1 ? 'word' : 'words'} with example, from memory, and in a sentence to finish your day.`
             : completedCount > 0
               ? `You reviewed ${completedCount} ${completedCount === 1 ? 'word' : 'words'}. Small daily steps build lasting fluency.`
               : 'No words are due right now. Come back tomorrow for your next word.'}
@@ -208,8 +210,8 @@ export function StudyView({
           className={`flashcard-inner cursor-pointer select-none focus:outline-none ${flipped ? 'is-flipped' : ''}`}
         >
           {/* Front Face */}
-          <div className="flashcard-face flex flex-col justify-between p-6 sm:p-8">
-            <div className="flex items-center justify-between">
+          <div className="flashcard-face flashcard-front flex flex-col justify-between p-6 sm:p-8">
+            <div className="flex items-center justify-between gap-2">
               <span
                 className="rounded-full px-2.5 py-1 text-[11px] font-semibold"
                 style={{
@@ -220,18 +222,32 @@ export function StudyView({
                 {isNew ? 'New' : 'Review'} · {topicMeta?.label ?? currentCard.topic}
               </span>
 
-              <button
-                type="button"
-                aria-label="Play Korean pronunciation"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  speakKorean(currentCard.korean);
-                }}
-                className="flex h-10 w-10 items-center justify-center rounded-full transition-colors active:scale-95"
-                style={{ backgroundColor: 'var(--surface-muted)', color: 'var(--text)' }}
-              >
-                <Volume2 className="h-4.5 w-4.5" />
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-label="Play Korean pronunciation normal speed"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    speakKorean(currentCard.korean);
+                  }}
+                  className="flex h-9 w-9 items-center justify-center rounded-full transition-colors active:scale-95"
+                  style={{ backgroundColor: 'var(--surface-muted)', color: 'var(--text)' }}
+                >
+                  <Volume2 className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Play Korean pronunciation slow speed"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    speakKoreanSlow(currentCard.korean);
+                  }}
+                  className="rounded-full px-2.5 py-2 text-[11px] font-semibold transition-colors active:scale-95"
+                  style={{ backgroundColor: 'var(--surface-muted)', color: 'var(--text-secondary)' }}
+                >
+                  0.6×
+                </button>
+              </div>
             </div>
 
             <div className="my-auto py-8 text-center space-y-4">
@@ -259,26 +275,54 @@ export function StudyView({
 
           {/* Back Face */}
           <div className="flashcard-face flashcard-back flex flex-col justify-between p-6 sm:p-8">
-            <div className="flex items-center justify-between">
-              <span className="font-kr text-sm font-semibold" style={{ color: 'var(--accent-text)' }}>
-                {currentCard.korean}
-              </span>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                <span className="font-kr text-sm font-semibold" style={{ color: 'var(--accent-text)' }}>
+                  {currentCard.korean}
+                </span>
+                {wordPron?.hasShift && (
+                  <span
+                    className="font-kr rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                    title={wordPron.note}
+                    style={{
+                      backgroundColor: 'var(--amber-soft)',
+                      color: 'var(--amber)',
+                    }}
+                  >
+                    [{wordPron.pronounced}]
+                  </span>
+                )}
+              </div>
 
-              <button
-                type="button"
-                aria-label="Play Korean pronunciation"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  speakKorean(currentCard.korean);
-                }}
-                className="flex h-9 w-9 items-center justify-center rounded-full transition-colors active:scale-95"
-                style={{ backgroundColor: 'var(--surface-muted)', color: 'var(--text)' }}
-              >
-                <Volume2 className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  aria-label="Play Korean pronunciation"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    speakKorean(currentCard.korean);
+                  }}
+                  className="flex h-8 w-8 items-center justify-center rounded-full transition-colors active:scale-95"
+                  style={{ backgroundColor: 'var(--surface-muted)', color: 'var(--text)' }}
+                >
+                  <Volume2 className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Play Korean pronunciation slowly"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    speakKoreanSlow(currentCard.korean);
+                  }}
+                  className="rounded-full px-2 py-1.5 text-[10px] font-semibold transition-colors active:scale-95"
+                  style={{ backgroundColor: 'var(--surface-muted)', color: 'var(--text-secondary)' }}
+                >
+                  0.6×
+                </button>
+              </div>
             </div>
 
-            <div className="my-auto py-6 text-center space-y-5">
+            <div className="my-auto py-5 text-center space-y-4">
               <div>
                 <p className="text-2xl font-semibold tracking-tight sm:text-3xl">
                   {currentCard.english}
@@ -286,33 +330,108 @@ export function StudyView({
                 <p className="mt-1 text-xs font-medium uppercase tracking-wider" style={{ color: 'var(--text-tertiary)' }}>
                   {currentCard.partOfSpeech}
                 </p>
+                {wordPron?.hasShift && wordPron.note && (
+                  <p className="mt-1.5 text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
+                    {wordPron.note}
+                  </p>
+                )}
               </div>
 
+              {/* Real-Speech Conjugation Strip */}
+              {conjugation && (
+                <div
+                  className="mx-auto max-w-sm rounded-2xl border px-4 py-3 text-left space-y-1.5"
+                  style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span>
+                      <span style={{ color: 'var(--text-tertiary)' }}>Polite: </span>
+                      <span className="font-kr font-semibold" style={{ color: 'var(--text)' }}>
+                        {conjugation.presentPolite}
+                      </span>
+                    </span>
+                    <span>
+                      <span style={{ color: 'var(--text-tertiary)' }}>Past: </span>
+                      <span className="font-kr font-semibold" style={{ color: 'var(--text)' }}>
+                        {conjugation.pastPolite}
+                      </span>
+                    </span>
+                  </div>
+                  <p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
+                    {conjugation.ruleNote}
+                  </p>
+                </div>
+              )}
+
+              {/* Example Sentence + Expandable X-Ray */}
               {currentCard.exampleKo && (
                 <div
-                  className="mx-auto max-w-sm rounded-2xl p-4 text-left space-y-2"
+                  className="mx-auto max-w-sm rounded-2xl p-4 text-left space-y-2.5"
                   style={{ backgroundColor: 'var(--surface-muted)' }}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-kr text-sm font-medium leading-relaxed" style={{ color: 'var(--text)' }}>
                       {currentCard.exampleKo}
                     </p>
-                    <button
-                      type="button"
-                      aria-label="Play example sentence"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        speakKorean(currentCard.exampleKo, 0.85);
-                      }}
-                      className="mt-0.5 shrink-0 rounded-lg p-1.5 transition-colors hover:opacity-80"
-                      style={{ color: 'var(--accent-text)' }}
-                    >
-                      <Volume2 className="h-3.5 w-3.5" />
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        aria-label="Play example sentence"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          speakKorean(currentCard.exampleKo, 0.88);
+                        }}
+                        className="rounded-lg p-1.5 transition-colors hover:opacity-80"
+                        style={{ color: 'var(--accent-text)' }}
+                      >
+                        <Volume2 className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Play example sentence slowly"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          speakKoreanSlow(currentCard.exampleKo);
+                        }}
+                        className="rounded-lg px-1.5 py-1 text-[10px] font-semibold transition-colors hover:opacity-80"
+                        style={{ color: 'var(--text-secondary)' }}
+                      >
+                        0.6×
+                      </button>
+                    </div>
                   </div>
                   <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                     {currentCard.exampleEn}
                   </p>
+
+                  <div className="pt-1 border-t" style={{ borderColor: 'var(--border)' }}>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setShowXRay((v) => !v);
+                      }}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold transition-colors"
+                      style={{ color: 'var(--accent-text)' }}
+                    >
+                      {showXRay ? (
+                        <ChevronUp className="h-3.5 w-3.5" />
+                      ) : (
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      )}
+                      <span>{showXRay ? 'Hide Sentence X-Ray' : 'Sentence X-Ray'}</span>
+                    </button>
+                    {showXRay && (
+                      <div className="mt-2.5">
+                        <SentenceXRay
+                          sentenceKo={currentCard.exampleKo}
+                          targetCard={currentCard}
+                          compact
+                        />
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
             </div>

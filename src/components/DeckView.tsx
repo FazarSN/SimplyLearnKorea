@@ -1,21 +1,35 @@
 import { useMemo, useState } from 'react';
-import { Plus, Search, Trash2, Volume2, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, PenLine, Pin, Plus, Search, Trash2, Volume2, X } from 'lucide-react';
 import { TOPICS } from '../data/vocab';
-import { speakKorean } from '../lib/speech';
+import { conjugatePredicate, getPronunciationGuide } from '../lib/korean';
+import { speakKorean, speakKoreanSlow } from '../lib/speech';
 import { formatIntervalLabel, isCardMastered } from '../lib/srs';
 import type { ReviewState, TopicId, VocabCard } from '../types';
+import { SentenceXRay } from './SentenceXRay';
 
 interface DeckViewProps {
   cards: VocabCard[];
   reviews: Record<string, ReviewState>;
+  pinnedTopic: TopicId | null;
+  onPinTopic: (topic: TopicId | null) => void;
+  onPracticeCards: (cards: VocabCard[], label: string) => void;
   onAddCustomCard: (card: Omit<VocabCard, 'id' | 'isCustom'>) => void;
   onDeleteCustomCard: (cardId: string) => void;
 }
 
-export function DeckView({ cards, reviews, onAddCustomCard, onDeleteCustomCard }: DeckViewProps) {
+export function DeckView({
+  cards,
+  reviews,
+  pinnedTopic,
+  onPinTopic,
+  onPracticeCards,
+  onAddCustomCard,
+  onDeleteCustomCard,
+}: DeckViewProps) {
   const [selectedTopic, setSelectedTopic] = useState<TopicId | 'all'>('all');
   const [search, setSearch] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
+  const [expandedCardId, setExpandedCardId] = useState<string | null>(null);
 
   const [korean, setKorean] = useState('');
   const [english, setEnglish] = useState('');
@@ -248,6 +262,47 @@ export function DeckView({ cards, reviews, onAddCustomCard, onDeleteCustomCard }
         })}
       </div>
 
+      {/* Selected Topic Actions */}
+      {selectedTopic !== 'all' && selectedTopic !== 'custom' && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onPinTopic(pinnedTopic === selectedTopic ? null : selectedTopic)}
+            className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors"
+            style={{
+              borderColor: pinnedTopic === selectedTopic ? 'var(--accent)' : 'var(--border)',
+              backgroundColor:
+                pinnedTopic === selectedTopic ? 'var(--accent-soft)' : 'var(--surface)',
+              color:
+                pinnedTopic === selectedTopic ? 'var(--accent-text)' : 'var(--text-secondary)',
+            }}
+          >
+            <Pin className="h-3.5 w-3.5" />
+            <span>
+              {pinnedTopic === selectedTopic ? 'Pinned for daily words ✓' : 'Pin topic for daily new words'}
+            </span>
+          </button>
+
+          {filtered.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const label = TOPICS.find((t) => t.id === selectedTopic)?.label ?? 'Topic';
+                onPracticeCards(filtered.slice(0, 10), `${label} drill`);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors"
+              style={{
+                backgroundColor: 'var(--surface-muted)',
+                color: 'var(--text)',
+              }}
+            >
+              <PenLine className="h-3.5 w-3.5" />
+              <span>Practice writing topic</span>
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Card List */}
       <div className="space-y-2.5">
         {filtered.length === 0 ? (
@@ -258,6 +313,9 @@ export function DeckView({ cards, reviews, onAddCustomCard, onDeleteCustomCard }
           filtered.map((card) => {
             const rev = reviews[card.id];
             const mastered = isCardMastered(rev);
+            const isExpanded = expandedCardId === card.id;
+            const conj = conjugatePredicate(card.korean, card.partOfSpeech);
+            const wordPron = getPronunciationGuide(card.korean);
             const statusLabel = !rev
               ? 'New'
               : mastered
@@ -267,66 +325,143 @@ export function DeckView({ cards, reviews, onAddCustomCard, onDeleteCustomCard }
             return (
               <div
                 key={card.id}
-                className="surface-card flex items-start justify-between gap-3 rounded-2xl p-4 transition-colors"
+                className="surface-card rounded-2xl p-4 space-y-3 transition-colors"
               >
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                    <span className="font-kr text-lg font-semibold">{card.korean}</span>
-                    <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                      {card.english}
-                    </span>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      <span className="font-kr text-lg font-semibold">{card.korean}</span>
+                      {wordPron.hasShift && (
+                        <span
+                          className="font-kr rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
+                          style={{ backgroundColor: 'var(--amber-soft)', color: 'var(--amber)' }}
+                        >
+                          [{wordPron.pronounced}]
+                        </span>
+                      )}
+                      <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+                        {card.english}
+                      </span>
+                    </div>
+                    {card.exampleKo && (
+                      <p className="font-kr text-xs leading-relaxed" style={{ color: 'var(--text-tertiary)' }}>
+                        {card.exampleKo}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                      <span
+                        className="rounded-full px-2 py-0.5 text-[10px] font-medium"
+                        style={{
+                          backgroundColor: mastered
+                            ? 'var(--good-soft)'
+                            : rev
+                              ? 'var(--accent-soft)'
+                              : 'var(--surface-muted)',
+                          color: mastered
+                            ? 'var(--good)'
+                            : rev
+                              ? 'var(--accent-text)'
+                              : 'var(--text-tertiary)',
+                        }}
+                      >
+                        {statusLabel}
+                      </span>
+                      <span className="text-[10px] uppercase tracking-wide" style={{ color: 'var(--text-tertiary)' }}>
+                        {card.partOfSpeech}
+                      </span>
+                      {(conj || card.exampleKo || wordPron.hasShift) && (
+                        <button
+                          type="button"
+                          onClick={() => setExpandedCardId((cur) => (cur === card.id ? null : card.id))}
+                          className="inline-flex items-center gap-0.5 text-[10px] font-semibold"
+                          style={{ color: 'var(--accent-text)' }}
+                        >
+                          {isExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                          <span>{isExpanded ? 'Hide' : 'X-Ray'}</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
-                  {card.exampleKo && (
-                    <p className="font-kr text-xs leading-relaxed" style={{ color: 'var(--text-tertiary)' }}>
-                      {card.exampleKo}
-                    </p>
-                  )}
-                  <div className="flex items-center gap-2 pt-0.5">
-                    <span
-                      className="rounded-full px-2 py-0.5 text-[10px] font-medium"
-                      style={{
-                        backgroundColor: mastered
-                          ? 'var(--good-soft)'
-                          : rev
-                            ? 'var(--accent-soft)'
-                            : 'var(--surface-muted)',
-                        color: mastered
-                          ? 'var(--good)'
-                          : rev
-                            ? 'var(--accent-text)'
-                            : 'var(--text-tertiary)',
-                      }}
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      aria-label={`Play pronunciation for ${card.korean}`}
+                      onClick={() => speakKorean(card.korean)}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:opacity-80"
+                      style={{ backgroundColor: 'var(--surface-muted)', color: 'var(--text-secondary)' }}
                     >
-                      {statusLabel}
-                    </span>
-                    <span className="text-[10px] uppercase tracking-wide" style={{ color: 'var(--text-tertiary)' }}>
-                      {card.partOfSpeech}
-                    </span>
+                      <Volume2 className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Play ${card.korean} slowly`}
+                      onClick={() => speakKoreanSlow(card.korean)}
+                      className="rounded-lg px-1.5 py-2 text-[10px] font-semibold transition-colors hover:opacity-80"
+                      style={{ backgroundColor: 'var(--surface-muted)', color: 'var(--text-secondary)' }}
+                    >
+                      0.6×
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Practice writing ${card.korean}`}
+                      title={`Practice writing ${card.korean}`}
+                      onClick={() => onPracticeCards([card], card.korean)}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:opacity-80"
+                      style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                    >
+                      <PenLine className="h-3.5 w-3.5" />
+                    </button>
+                    {card.isCustom && (
+                      <button
+                        type="button"
+                        aria-label={`Delete ${card.korean}`}
+                        onClick={() => onDeleteCustomCard(card.id)}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:opacity-80"
+                        style={{ backgroundColor: 'var(--danger-soft)', color: 'var(--danger)' }}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    aria-label={`Play pronunciation for ${card.korean}`}
-                    onClick={() => speakKorean(card.korean)}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:opacity-80"
-                    style={{ backgroundColor: 'var(--surface-muted)', color: 'var(--text-secondary)' }}
+                {isExpanded && (
+                  <div
+                    className="border-t pt-3 space-y-3"
+                    style={{ borderColor: 'var(--border)' }}
                   >
-                    <Volume2 className="h-3.5 w-3.5" />
-                  </button>
-                  {card.isCustom && (
-                    <button
-                      type="button"
-                      aria-label={`Delete ${card.korean}`}
-                      onClick={() => onDeleteCustomCard(card.id)}
-                      className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:opacity-80"
-                      style={{ backgroundColor: 'var(--danger-soft)', color: 'var(--danger)' }}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </div>
+                    {conj && (
+                      <div
+                        className="rounded-xl p-3 space-y-1 text-xs"
+                        style={{ backgroundColor: 'var(--bg)' }}
+                      >
+                        <div className="flex flex-wrap gap-x-4 gap-y-1">
+                          <span>
+                            <span style={{ color: 'var(--text-tertiary)' }}>Polite: </span>
+                            <span className="font-kr font-semibold">{conj.presentPolite}</span>
+                          </span>
+                          <span>
+                            <span style={{ color: 'var(--text-tertiary)' }}>Past: </span>
+                            <span className="font-kr font-semibold">{conj.pastPolite}</span>
+                          </span>
+                        </div>
+                        <p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
+                          {conj.ruleNote}
+                        </p>
+                      </div>
+                    )}
+
+                    {card.exampleKo && (
+                      <div className="space-y-2">
+                        <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                          {card.exampleEn}
+                        </p>
+                        <SentenceXRay sentenceKo={card.exampleKo} targetCard={card} compact />
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })
