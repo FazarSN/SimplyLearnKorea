@@ -10,6 +10,7 @@ import {
   getAllCards,
   getHeatmapDays,
   loadState,
+  markWrittenComplete,
   saveState,
 } from './lib/storage';
 import { getLocalDateString } from './lib/srs';
@@ -19,6 +20,7 @@ import { HomeView } from './components/HomeView';
 import { Navbar } from './components/Navbar';
 import { SettingsView } from './components/SettingsView';
 import { StudyView } from './components/StudyView';
+import { WrittenTestView } from './components/WrittenTestView';
 
 export default function App() {
   const [state, setState] = useState<AppState>(() => loadState());
@@ -93,6 +95,10 @@ export default function App() {
     setState((prev) => applyReview(prev, cardId, rating, today));
   };
 
+  const handleCompleteWritten = (cardId: string) => {
+    setState((prev) => markWrittenComplete(prev, cardId, today));
+  };
+
   const handleLearnExtraWord = () => {
     setExtraWordLimit((n) => n + 1);
     setView('study');
@@ -143,9 +149,9 @@ export default function App() {
   return (
     <div className="min-h-dvh flex flex-col" style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}>
       <Navbar
-        currentView={view}
+        currentView={view === 'written' ? 'study' : view}
         onNavigate={setView}
-        queueCount={studyCards.length}
+        queueCount={studyCards.length + queue.writtenPendingCards.length}
       />
 
       <main className="flex-1">
@@ -160,6 +166,7 @@ export default function App() {
             totalCards={allCards.length}
             heatmapDays={heatmapDays}
             onStartStudy={() => setView('study')}
+            onStartWrittenTest={() => setView('written')}
             onLearnExtraWord={handleLearnExtraWord}
             hasMoreUnseen={hasMoreUnseen}
           />
@@ -172,9 +179,19 @@ export default function App() {
             autoPlayAudio={state.settings.autoPlayAudio}
             showExampleOnFront={state.settings.showExampleOnFront}
             hasMoreUnseen={hasMoreUnseen}
+            pendingWrittenCount={queue.writtenPendingCards.length}
             onRate={handleRate}
+            onStartWrittenTest={() => setView('written')}
             onBackHome={() => setView('home')}
             onLearnExtraWord={handleLearnExtraWord}
+          />
+        )}
+
+        {view === 'written' && (
+          <WrittenTestView
+            cards={queue.writtenPendingCards}
+            onCompleteCard={handleCompleteWritten}
+            onBackHome={() => setView('home')}
           />
         )}
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, CheckCircle2, Plus, RotateCw, Volume2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, PenLine, Plus, RotateCw, Volume2 } from 'lucide-react';
 import { TOPICS } from '../data/vocab';
 import { speakKorean } from '../lib/speech';
 import { previewIntervals } from '../lib/srs';
@@ -11,7 +11,9 @@ interface StudyViewProps {
   autoPlayAudio: boolean;
   showExampleOnFront: boolean;
   hasMoreUnseen: boolean;
+  pendingWrittenCount: number;
   onRate: (cardId: string, rating: ReviewRating) => void;
+  onStartWrittenTest: () => void;
   onBackHome: () => void;
   onLearnExtraWord: () => void;
 }
@@ -35,7 +37,9 @@ export function StudyView({
   autoPlayAudio,
   showExampleOnFront,
   hasMoreUnseen,
+  pendingWrittenCount,
   onRate,
+  onStartWrittenTest,
   onBackHome,
   onLearnExtraWord,
 }: StudyViewProps) {
@@ -90,31 +94,51 @@ export function StudyView({
   }, [currentCard, flipped, handleRate]);
 
   if (!currentCard) {
+    const needsWritten = pendingWrittenCount > 0;
     return (
       <div className="animate-view mx-auto flex min-h-[75dvh] max-w-md flex-col items-center justify-center px-4 text-center pb-24">
         <div
           className="mb-5 flex h-16 w-16 items-center justify-center rounded-full"
-          style={{ backgroundColor: 'var(--good-soft)', color: 'var(--good)' }}
+          style={{
+            backgroundColor: needsWritten ? 'var(--accent-soft)' : 'var(--good-soft)',
+            color: needsWritten ? 'var(--accent-text)' : 'var(--good)',
+          }}
         >
-          <CheckCircle2 className="h-8 w-8" />
+          {needsWritten ? <PenLine className="h-8 w-8" /> : <CheckCircle2 className="h-8 w-8" />}
         </div>
-        <h1 className="text-2xl font-semibold tracking-tight">Session complete</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {needsWritten ? 'One step left: written test' : 'Session complete'}
+        </h1>
         <p className="mt-2 text-sm" style={{ color: 'var(--text-secondary)' }}>
-          {completedCount > 0
-            ? `You reviewed ${completedCount} ${completedCount === 1 ? 'word' : 'words'}. Small daily steps build lasting fluency.`
-            : 'No words are due right now. Come back tomorrow for your next word.'}
+          {needsWritten
+            ? `Write ${pendingWrittenCount} ${pendingWrittenCount === 1 ? 'word' : 'words'} twice — first with example, then from memory — to finish your day.`
+            : completedCount > 0
+              ? `You reviewed ${completedCount} ${completedCount === 1 ? 'word' : 'words'}. Small daily steps build lasting fluency.`
+              : 'No words are due right now. Come back tomorrow for your next word.'}
         </p>
         <div className="mt-7 flex flex-col gap-3 w-full sm:flex-row sm:justify-center">
-          <button
-            id="btn-back-home"
-            type="button"
-            onClick={onBackHome}
-            className="rounded-2xl px-6 py-3.5 text-sm font-semibold text-white transition-colors"
-            style={{ backgroundColor: 'var(--accent)' }}
-          >
-            Back to Today
-          </button>
-          {hasMoreUnseen && (
+          {needsWritten ? (
+            <button
+              id="btn-go-written"
+              type="button"
+              onClick={onStartWrittenTest}
+              className="rounded-2xl px-6 py-3.5 text-sm font-semibold text-white transition-colors"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              Start Written Test
+            </button>
+          ) : (
+            <button
+              id="btn-back-home"
+              type="button"
+              onClick={onBackHome}
+              className="rounded-2xl px-6 py-3.5 text-sm font-semibold text-white transition-colors"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              Back to Today
+            </button>
+          )}
+          {!needsWritten && hasMoreUnseen && (
             <button
               id="btn-study-another"
               type="button"

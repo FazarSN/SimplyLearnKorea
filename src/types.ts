@@ -51,6 +51,8 @@ export interface ReviewState {
 export interface ActivityEntry {
   reviews: number;
   newWords: number;
+  /** Card IDs that passed the daily 2-step written test on this date */
+  writtenDone?: string[];
 }
 
 export interface AppSettings {
@@ -71,9 +73,12 @@ export interface AppState {
 export interface DailyQueue {
   dueCards: VocabCard[];
   newCards: VocabCard[];
+  writtenPendingCards: VocabCard[];
+  writtenDoneToday: number;
+  writtenTotalToday: number;
   newRemainingToday: number;
   newStudiedToday: number;
   reviewsDoneToday: number;
 }
 
-export type AppView = 'home' | 'study' | 'deck' | 'settings';
+export type AppView = 'home' | 'study' | 'written' | 'deck' | 'settings';

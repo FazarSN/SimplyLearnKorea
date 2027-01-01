@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, Flame, Plus, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Flame, PenLine, Plus, Sparkles } from 'lucide-react';
 import type { HeatmapDay } from '../lib/storage';
 import type { DailyQueue } from '../types';
 import { Heatmap } from './Heatmap';
@@ -13,6 +13,7 @@ interface HomeViewProps {
   totalCards: number;
   heatmapDays: HeatmapDay[];
   onStartStudy: () => void;
+  onStartWrittenTest: () => void;
   onLearnExtraWord: () => void;
   hasMoreUnseen: boolean;
 }
@@ -27,11 +28,14 @@ export function HomeView({
   totalCards,
   heatmapDays,
   onStartStudy,
+  onStartWrittenTest,
   onLearnExtraWord,
   hasMoreUnseen,
 }: HomeViewProps) {
   const totalToday = queue.dueCards.length + queue.newCards.length;
-  const allCaughtUp = totalToday === 0;
+  const writtenPendingCount = queue.writtenPendingCards.length;
+  const needsWrittenOnly = totalToday === 0 && writtenPendingCount > 0;
+  const allCaughtUp = totalToday === 0 && writtenPendingCount === 0;
   const progressPct = totalCards > 0 ? Math.min(100, Math.round(((masteredCount + learningCount) / totalCards) * 100)) : 0;
 
   return (
@@ -69,12 +73,16 @@ export function HomeView({
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
               {allCaughtUp
                 ? 'All caught up for today'
-                : `${totalToday} ${totalToday === 1 ? 'word' : 'words'} waiting`}
+                : needsWrittenOnly
+                  ? `${writtenPendingCount} written ${writtenPendingCount === 1 ? 'test' : 'tests'} left`
+                  : `${totalToday} ${totalToday === 1 ? 'word' : 'words'} waiting`}
             </h1>
             <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
               {allCaughtUp
-                ? `Today's goal (${dailyNewGoal} new + due reviews) is complete.`
-                : `${queue.newCards.length} new · ${queue.dueCards.length} due for review`}
+                ? `Today's goal (${dailyNewGoal} new + reviews + written test) is complete.`
+                : needsWrittenOnly
+                  ? 'Write each word twice: first with example, then from memory.'
+                  : `${queue.newCards.length} new · ${queue.dueCards.length} due · written test after`}
             </p>
           </div>
 
@@ -118,6 +126,18 @@ export function HomeView({
                 </button>
               )}
             </>
+          ) : needsWrittenOnly ? (
+            <button
+              id="btn-start-written"
+              type="button"
+              onClick={onStartWrittenTest}
+              className="group inline-flex w-full items-center justify-center gap-2 rounded-2xl px-6 py-4 text-sm font-semibold text-white transition-all active:scale-[0.99] sm:w-auto sm:min-w-[220px]"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              <PenLine className="h-4 w-4" />
+              <span>Start Written Test</span>
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </button>
           ) : (
             <button
               id="btn-study-today"
@@ -162,7 +182,9 @@ export function HomeView({
             </span>
           </p>
           <p className="mt-0.5 text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
-            {queue.reviewsDoneToday} done
+            {queue.writtenTotalToday > 0
+              ? `Written ${queue.writtenDoneToday}/${queue.writtenTotalToday}`
+              : `${queue.reviewsDoneToday} done`}
           </p>
         </div>
 

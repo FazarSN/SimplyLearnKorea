@@ -91,6 +91,55 @@ export function getAllCards(builtInCards: VocabCard[], customCards: VocabCard[])
   return [...builtInCards, ...customCards];
 }
 
+export function normalizeKorean(text: string): string {
+  return text.normalize('NFC').trim().replace(/\s+/g, ' ');
+}
+
+export function getTodayWrittenTargetCards(
+  allCards: VocabCard[],
+  state: AppState,
+  today: string = getLocalDateString(),
+): VocabCard[] {
+  const newToday: VocabCard[] = [];
+  const reviewedToday: VocabCard[] = [];
+
+  for (const card of allCards) {
+    const rev = state.reviews[card.id];
+    if (!rev) continue;
+    if (rev.introducedDate === today) {
+      newToday.push(card);
+    } else if (rev.lastReviewedAt) {
+      const revDate = getLocalDateString(new Date(rev.lastReviewedAt));
+      if (revDate === today) {
+        reviewedToday.push(card);
+      }
+    }
+  }
+
+  return newToday.length > 0 ? newToday : reviewedToday;
+}
+
+export function markWrittenComplete(
+  state: AppState,
+  cardId: string,
+  today: string = getLocalDateString(),
+): AppState {
+  const prevActivity = state.activity[today] ?? { reviews: 0, newWords: 0 };
+  const prevWritten = prevActivity.writtenDone ?? [];
+  if (prevWritten.includes(cardId)) return state;
+
+  return {
+    ...state,
+    activity: {
+      ...state.activity,
+      [today]: {
+        ...prevActivity,
+        writtenDone: [...prevWritten, cardId],
+      },
+    },
+  };
+}
+
 export function buildDailyQueue(
   allCards: VocabCard[],
   state: AppState,
@@ -119,9 +168,17 @@ export function buildDailyQueue(
   const newRemainingToday = Math.max(0, state.settings.dailyNewGoal - todayActivity.newWords);
   const newCards = unseenCards.slice(0, newRemainingToday);
 
+  const writtenDoneSet = new Set(todayActivity.writtenDone ?? []);
+  const writtenTargets = getTodayWrittenTargetCards(allCards, state, today);
+  const writtenPendingCards = writtenTargets.filter((c) => !writtenDoneSet.has(c.id));
+  const writtenDoneToday = writtenTargets.length - writtenPendingCards.length;
+
   return {
     dueCards,
     newCards,
+    writtenPendingCards,
+    writtenDoneToday,
+    writtenTotalToday: writtenTargets.length,
     newRemainingToday,
     newStudiedToday: todayActivity.newWords,
     reviewsDoneToday: todayActivity.reviews,
@@ -140,6 +197,7 @@ export function applyReview(
 
   const prevActivity = state.activity[today] ?? { reviews: 0, newWords: 0 };
   const nextActivity: ActivityEntry = {
+    ...prevActivity,
     reviews: prevActivity.reviews + 1,
     newWords: prevActivity.newWords + (isNew ? 1 : 0),
   };

@@ -14,6 +14,8 @@ import {
   createDefaultState,
   exportBackupJson,
   getHeatmapDays,
+  markWrittenComplete,
+  normalizeKorean,
   parseBackupJson,
 } from './storage';
 
@@ -118,5 +120,33 @@ describe('daily queue, streak, heatmap & backup', () => {
     const restored = parseBackupJson(json);
     expect(restored.reviews['g01'].interval).toBe(1);
     expect(restored.activity['2027-01-01'].newWords).toBe(1);
+  });
+
+  it('requires daily written test before completing the day and preserves writtenDone', () => {
+    const today = '2027-01-01';
+    const reviewed = applyReview(createDefaultState(), 'g01', 'good', today);
+
+    const qBefore = buildDailyQueue(BUILT_IN_VOCAB, reviewed, today);
+    expect(qBefore.newCards.length).toBe(0);
+    expect(qBefore.dueCards.length).toBe(0);
+    expect(qBefore.writtenPendingCards.map((c) => c.id)).toEqual(['g01']);
+    expect(qBefore.writtenDoneToday).toBe(0);
+    expect(qBefore.writtenTotalToday).toBe(1);
+
+    const passed = markWrittenComplete(reviewed, 'g01', today);
+    const qAfter = buildDailyQueue(BUILT_IN_VOCAB, passed, today);
+    expect(qAfter.writtenPendingCards.length).toBe(0);
+    expect(qAfter.writtenDoneToday).toBe(1);
+    expect(qAfter.writtenTotalToday).toBe(1);
+
+    // Extra review preserves writtenDone
+    const extra = applyReview(passed, 'g02', 'good', today);
+    expect(extra.activity[today].writtenDone).toEqual(['g01']);
+  });
+
+  it('normalizes Korean NFC/NFD input and extra whitespace', () => {
+    const target = '안녕하세요';
+    const nfd = target.normalize('NFD');
+    expect(normalizeKorean(`  ${nfd}  `)).toBe(target);
   });
 });
