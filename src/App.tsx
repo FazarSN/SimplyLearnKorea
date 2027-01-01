@@ -1,58 +1,62 @@
 import { useEffect, useMemo, useState } from 'react';
-import { MINI_DIALOGUES } from './data/dialogues';
-import { GRAMMAR_CARDS } from './data/grammar';
+import { buildDailyCurriculum, getSpecialLessons } from './data/dailyLessons';
 import { BUILT_IN_VOCAB } from './data/vocab';
 import {
   applyReview,
-  buildDailyQueue,
+  buildDailyPlan,
   calculateLongestStreak,
   calculateStreak,
-  countLearning,
+  completeLessonStudy,
+  countCompletedLessons,
   countMastered,
   getAllCards,
   getHeatmapDays,
-  getLearnedCards,
-  getTodayWrittenTargetCards,
-  getTrickyCards,
+  isLessonCompleted,
   loadState,
-  markDialogueCompleted,
-  markGrammarRead,
   markWrittenComplete,
   saveState,
 } from './lib/storage';
 import { getLocalDateString } from './lib/srs';
-import type { AppSettings, AppState, AppView, ReviewRating, TopicId, VocabCard } from './types';
-import { ComprehensionView } from './components/ComprehensionView';
+import type {
+  AppSettings,
+  AppState,
+  AppView,
+  DailyLesson,
+  ReviewRating,
+  VocabCard,
+  WritingTarget,
+} from './types';
 import { DeckView } from './components/DeckView';
 import { HomeView } from './components/HomeView';
 import { Navbar } from './components/Navbar';
+import { SessionView } from './components/SessionView';
 import { SettingsView } from './components/SettingsView';
-import { StudyView } from './components/StudyView';
-import { WrittenTestView } from './components/WrittenTestView';
+
+interface PracticeSession {
+  lessons: DailyLesson[];
+  writtenTargets: WritingTarget[];
+  originalTargets: WritingTarget[];
+}
 
 export default function App() {
   const [state, setState] = useState<AppState>(() => loadState());
   const [view, setView] = useState<AppView>('home');
-  const [extraWordLimit, setExtraWordLimit] = useState(0);
-  const [practiceStudyCards, setPracticeStudyCards] = useState<VocabCard[] | null>(null);
-  const [practiceWrittenCards, setPracticeWrittenCards] = useState<VocabCard[] | null>(null);
-  const [practiceWrittenSource, setPracticeWrittenSource] = useState<VocabCard[]>([]);
-  const [practiceLabel, setPracticeLabel] = useState<string | undefined>(undefined);
+  const [bonusLessonCount, setBonusLessonCount] = useState(0);
+  const [practice, setPractice] = useState<PracticeSession | null>(null);
 
   const today = getLocalDateString();
 
-  // Persist every state change to localStorage.
   useEffect(() => {
     saveState(state);
   }, [state]);
 
-  // Apply light/dark theme class to <html>.
   useEffect(() => {
     const root = document.documentElement;
     const apply = () => {
       const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
       const shouldBeDark =
-        state.settings.theme === 'dark' || (state.settings.theme === 'system' && prefersDark);
+        state.settings.theme === 'dark' ||
+        (state.settings.theme === 'system' && prefersDark);
       root.classList.toggle('dark', shouldBeDark);
     };
     apply();
@@ -66,146 +70,171 @@ export default function App() {
     [state.customCards],
   );
 
+  const allLessons = useMemo(
+    () => buildDailyCurriculum(BUILT_IN_VOCAB, state.customCards),
+    [state.customCards],
+  );
+
+  const specialLessons = useMemo(() => getSpecialLessons(), []);
+
   const effectiveState = useMemo(
     () =>
-      extraWordLimit > 0
+      bonusLessonCount > 0
         ? {
             ...state,
             settings: {
               ...state.settings,
-              dailyNewGoal: state.settings.dailyNewGoal + extraWordLimit,
+              dailyNewGoal: state.settings.dailyNewGoal + bonusLessonCount,
             },
           }
         : state,
-    [state, extraWordLimit],
+    [state, bonusLessonCount],
   );
 
-  const queue = useMemo(
-    () => buildDailyQueue(allCards, effectiveState, today),
-    [allCards, effectiveState, today],
+  const plan = useMemo(
+    () => buildDailyPlan(allLessons, allCards, effectiveState, today),
+    [allLessons, allCards, effectiveState, today],
   );
 
-  const studyCards = useMemo(
-    () => [...queue.dueCards, ...queue.newCards],
-    [queue.dueCards, queue.newCards],
+  const completedLessonsCount = useMemo(
+    () => countCompletedLessons(allLessons, state),
+    [allLessons, state],
   );
 
-  const todayTargetCards = useMemo(
-    () => getTodayWrittenTargetCards(allCards, state, today),
-    [allCards, state, today],
+  const uncompletedCount = useMemo(
+    () => allLessons.filter((l) => !isLessonCompleted(l, state)).length,
+    [allLessons, state],
   );
 
-  const learnedCards = useMemo(() => getLearnedCards(allCards, state), [allCards, state]);
-  const trickyCards = useMemo(() => getTrickyCards(allCards, state, 10), [allCards, state]);
-  const unseenCount = useMemo(
-    () => allCards.filter((c) => !state.reviews[c.id]).length,
-    [allCards, state.reviews],
+  const hasMoreLessons = uncompletedCount > plan.newLessons.length;
+  const hasPendingToday =
+    plan.dueCards.length > 0 ||
+    plan.newLessons.length > 0 ||
+    plan.writtenPendingTargets.length > 0;
+
+  const streak = useMemo(
+    () => calculateStreak(state.activity, today),
+    [state.activity, today],
   );
-
-  const hasMoreUnseen = unseenCount > queue.newCards.length;
-
-  const streak = useMemo(() => calculateStreak(state.activity, today), [state.activity, today]);
-  const longestStreak = useMemo(() => calculateLongestStreak(state.activity), [state.activity]);
-  const masteredCount = useMemo(() => countMastered(allCards, state), [allCards, state]);
-  const learningCount = useMemo(() => countLearning(allCards, state), [allCards, state]);
-  const heatmapDays = useMemo(() => getHeatmapDays(state.activity, 91, today), [state.activity, today]);
-
-  const completedDialogues = state.completedDialogues ?? [];
-  const readGrammarIds = state.readGrammarIds ?? [];
-
-  const immerseStatus = useMemo(() => {
-    const nextDialogue = MINI_DIALOGUES.find(
-      (d) => learnedCards.length >= d.unlockAtWords && !completedDialogues.includes(d.id),
-    );
-    const nextGrammar = GRAMMAR_CARDS.find(
-      (g) => learnedCards.length >= g.unlockAtWords && !readGrammarIds.includes(g.id),
-    );
-    const hasNew = Boolean(nextDialogue || nextGrammar);
-    let hint: { title: string; subtitle: string } | null = null;
-    if (nextDialogue) {
-      hint = {
-        title: `Dialogue unlocked: ${nextDialogue.titleEn}`,
-        subtitle: `${nextDialogue.titleKo} · Listen & tap any line for X-Ray`,
-      };
-    } else if (nextGrammar) {
-      hint = {
-        title: `1-min grammar: ${nextGrammar.title}`,
-        subtitle: `${nextGrammar.patternKo} · Open Immerse to read`,
-      };
-    } else {
-      hint = {
-        title: 'Immerse: Dialogues & Grammar',
-        subtitle: `${completedDialogues.length}/${MINI_DIALOGUES.length} dialogues · ${readGrammarIds.length}/${GRAMMAR_CARDS.length} grammar notes`,
-      };
-    }
-    return { hasNew, hint };
-  }, [learnedCards.length, completedDialogues, readGrammarIds]);
+  const longestStreak = useMemo(
+    () => calculateLongestStreak(state.activity),
+    [state.activity],
+  );
+  const masteredWordsCount = useMemo(
+    () => countMastered(allCards, state),
+    [allCards, state],
+  );
+  const heatmapDays = useMemo(
+    () => getHeatmapDays(state.activity, 91, today),
+    [state.activity, today],
+  );
 
   const navigate = (nextView: AppView) => {
-    setPracticeStudyCards(null);
-    setPracticeWrittenCards(null);
-    setPracticeLabel(undefined);
+    setPractice(null);
     setView(nextView);
   };
 
-  const handleRate = (cardId: string, rating: ReviewRating) => {
-    if (practiceStudyCards !== null) {
-      setPracticeStudyCards((prev) => (prev ? prev.slice(1) : null));
-      return;
-    }
+  const handleStartTodaySession = () => {
+    setPractice(null);
+    setView('session');
+  };
+
+  const handleAddBonusLesson = () => {
+    setPractice(null);
+    setBonusLessonCount((n) => n + 1);
+    setView('session');
+  };
+
+  const handleRateReview = (cardId: string, rating: ReviewRating) => {
     setState((prev) => applyReview(prev, cardId, rating, today));
   };
 
-  const handleCompleteWritten = (cardId: string) => {
-    if (practiceWrittenCards !== null) {
-      setPracticeWrittenCards((prev) => (prev ? prev.slice(1) : null));
+  const handleCompleteLessonStudy = (lesson: DailyLesson) => {
+    if (practice) {
+      setPractice((prev) =>
+        prev
+          ? {
+              ...prev,
+              lessons: prev.lessons.slice(1),
+              writtenTargets: [...prev.writtenTargets, lesson.writingTarget],
+            }
+          : null,
+      );
       return;
     }
-    setState((prev) => markWrittenComplete(prev, cardId, today));
+    setState((prev) => completeLessonStudy(prev, lesson, today));
   };
 
-  const startCustomWrittenPractice = (cards: VocabCard[], label: string) => {
-    if (cards.length === 0) return;
-    setPracticeStudyCards(null);
-    setPracticeWrittenSource(cards);
-    setPracticeWrittenCards(cards);
-    setPracticeLabel(label);
-    setView('written');
-  };
-
-  const handlePracticeWritingToday = () => {
-    startCustomWrittenPractice(todayTargetCards, "Today's writing drill");
-  };
-
-  const handlePracticeAgain = () => {
-    if (practiceWrittenSource.length > 0) {
-      setPracticeWrittenCards(practiceWrittenSource);
-    } else {
-      startCustomWrittenPractice(todayTargetCards, "Today's writing drill");
+  const handleCompleteWrittenTarget = (targetId: string) => {
+    if (practice) {
+      setPractice((prev) =>
+        prev
+          ? {
+              ...prev,
+              writtenTargets: prev.writtenTargets.slice(1),
+            }
+          : null,
+      );
+      return;
     }
+    setState((prev) => markWrittenComplete(prev, targetId, today));
   };
 
-  const handleRestartTodayCards = () => {
-    setPracticeWrittenCards(null);
-    setPracticeStudyCards(todayTargetCards);
-    setPracticeLabel(undefined);
-    setView('study');
+  const getTodayTargets = (): WritingTarget[] => {
+    if (plan.studiedLessonsToday.length > 0) {
+      return plan.studiedLessonsToday.map((l) => l.writingTarget);
+    }
+    return plan.writtenPendingTargets;
   };
 
-  const handlePracticeTricky = () => {
-    startCustomWrittenPractice(trickyCards, 'Tricky words drill');
+  const handlePracticeWritingAgain = () => {
+    const targets =
+      practice && practice.originalTargets.length > 0
+        ? practice.originalTargets
+        : getTodayTargets();
+    if (targets.length === 0) return;
+    setPractice({
+      lessons: [],
+      writtenTargets: targets,
+      originalTargets: targets,
+    });
+    setView('session');
   };
 
-  const handlePracticeLearned = () => {
-    const sample = learnedCards.slice(0, 5);
-    startCustomWrittenPractice(sample, 'Learned words drill');
+  const handleRestartTodayLesson = () => {
+    if (plan.studiedLessonsToday.length === 0) return;
+    setPractice({
+      lessons: plan.studiedLessonsToday,
+      writtenTargets: [],
+      originalTargets: plan.studiedLessonsToday.map((l) => l.writingTarget),
+    });
+    setView('session');
   };
 
-  const handleLearnExtraWord = () => {
-    setPracticeStudyCards(null);
-    setPracticeWrittenCards(null);
-    setExtraWordLimit((n) => n + 1);
-    setView('study');
+  const handlePracticeLessonFromLibrary = (lesson: DailyLesson) => {
+    setPractice({
+      lessons: [lesson],
+      writtenTargets: [],
+      originalTargets: [lesson.writingTarget],
+    });
+    setView('session');
+  };
+
+  const handlePracticeWordFromLibrary = (card: VocabCard) => {
+    const target: WritingTarget = {
+      id: `word:${card.id}`,
+      korean: card.korean,
+      english: card.english,
+      partOfSpeech: card.partOfSpeech,
+      exampleKo: card.exampleKo,
+      exampleEn: card.exampleEn,
+    };
+    setPractice({
+      lessons: [],
+      writtenTargets: [target],
+      originalTargets: [target],
+    });
+    setView('session');
   };
 
   const handleUpdateSettings = (patch: Partial<AppSettings>) => {
@@ -213,18 +242,6 @@ export default function App() {
       ...prev,
       settings: { ...prev.settings, ...patch },
     }));
-  };
-
-  const handlePinTopic = (topic: TopicId | null) => {
-    handleUpdateSettings({ pinnedTopic: topic });
-  };
-
-  const handleCompleteDialogue = (dialogueId: string) => {
-    setState((prev) => markDialogueCompleted(prev, dialogueId));
-  };
-
-  const handleReadGrammar = (grammarId: string) => {
-    setState((prev) => markGrammarRead(prev, grammarId));
   };
 
   const handleAddCustomCard = (card: Omit<VocabCard, 'id' | 'isCustom'>) => {
@@ -244,126 +261,86 @@ export default function App() {
         ...prev,
         customCards: prev.customCards.filter((c) => c.id !== cardId),
         reviews: nextReviews,
+        completedLessons: prev.completedLessons.filter((id) => id !== `word:${cardId}`),
       };
     });
   };
 
   const handleResetProgress = () => {
-    setExtraWordLimit(0);
-    setPracticeStudyCards(null);
-    setPracticeWrittenCards(null);
-    setPracticeWrittenSource([]);
+    setBonusLessonCount(0);
+    setPractice(null);
     setState((prev) => ({
       ...prev,
       reviews: {},
       activity: {},
-      completedDialogues: [],
-      readGrammarIds: [],
+      completedLessons: [],
     }));
   };
 
   const handleImportState = (nextState: AppState) => {
-    setExtraWordLimit(0);
-    setPracticeStudyCards(null);
-    setPracticeWrittenCards(null);
-    setPracticeWrittenSource([]);
+    setBonusLessonCount(0);
+    setPractice(null);
     setState(nextState);
   };
 
-  const activeStudyCards = practiceStudyCards ?? studyCards;
-  const activeWrittenCards = practiceWrittenCards ?? queue.writtenPendingCards;
-  const isWrittenPractice = practiceWrittenCards !== null;
-
   return (
-    <div className="min-h-dvh flex flex-col" style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}>
+    <div
+      className="min-h-dvh flex flex-col"
+      style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}
+    >
       <Navbar
-        currentView={view === 'written' ? 'study' : view}
+        currentView={view}
         onNavigate={navigate}
-        queueCount={studyCards.length + queue.writtenPendingCards.length}
-        hasNewImmerse={immerseStatus.hasNew}
+        hasPendingToday={hasPendingToday}
       />
 
       <main className="flex-1">
         {view === 'home' && (
           <HomeView
-            queue={queue}
-            dailyNewGoal={state.settings.dailyNewGoal}
+            plan={plan}
             streak={streak}
             longestStreak={longestStreak}
-            masteredCount={masteredCount}
-            learningCount={learningCount}
-            totalCards={allCards.length}
-            learnedCount={learnedCards.length}
-            trickyCount={trickyCards.length}
-            curriculumOrder={state.settings.curriculumOrder}
-            pinnedTopic={state.settings.pinnedTopic}
-            includeCloze={state.settings.includeClozeInWrittenTest}
-            immerseHint={immerseStatus.hint}
+            completedLessonsCount={completedLessonsCount}
+            totalLessonsCount={allLessons.length}
+            masteredWordsCount={masteredWordsCount}
+            totalWordsCount={allCards.length}
             heatmapDays={heatmapDays}
-            onStartStudy={() => navigate('study')}
-            onStartWrittenTest={() => navigate('written')}
-            onPracticeWritingToday={handlePracticeWritingToday}
-            onRestartTodayCards={handleRestartTodayCards}
-            onPracticeTricky={handlePracticeTricky}
-            onPracticeLearned={handlePracticeLearned}
-            onOpenImmerse={() => navigate('immerse')}
-            onLearnExtraWord={handleLearnExtraWord}
-            hasMoreUnseen={hasMoreUnseen}
+            hasMoreLessons={hasMoreLessons}
+            onStartSession={handleStartTodaySession}
+            onPracticeWritingAgain={handlePracticeWritingAgain}
+            onRestartTodayLesson={handleRestartTodayLesson}
+            onAddBonusLesson={handleAddBonusLesson}
           />
         )}
 
-        {view === 'study' && (
-          <StudyView
-            cards={activeStudyCards}
+        {view === 'session' && (
+          <SessionView
+            dueCards={practice ? [] : plan.dueCards}
+            lessons={practice ? practice.lessons : plan.newLessons}
+            writtenTargets={practice ? practice.writtenTargets : plan.writtenPendingTargets}
             reviews={state.reviews}
             autoPlayAudio={state.settings.autoPlayAudio}
-            showExampleOnFront={state.settings.showExampleOnFront}
-            hasMoreUnseen={hasMoreUnseen}
-            pendingWrittenCount={
-              practiceStudyCards !== null ? todayTargetCards.length : queue.writtenPendingCards.length
+            isPractice={Boolean(practice)}
+            onRateReview={handleRateReview}
+            onCompleteLessonStudy={handleCompleteLessonStudy}
+            onCompleteWrittenTarget={handleCompleteWrittenTarget}
+            onPracticeWritingAgain={
+              (practice?.originalTargets.length ?? getTodayTargets().length) > 0
+                ? handlePracticeWritingAgain
+                : undefined
             }
-            onRate={handleRate}
-            onStartWrittenTest={() => {
-              if (practiceStudyCards !== null) {
-                handlePracticeWritingToday();
-              } else {
-                navigate('written');
-              }
-            }}
-            onBackHome={() => navigate('home')}
-            onLearnExtraWord={handleLearnExtraWord}
-          />
-        )}
-
-        {view === 'written' && (
-          <WrittenTestView
-            cards={activeWrittenCards}
-            includeCloze={state.settings.includeClozeInWrittenTest}
-            isPractice={isWrittenPractice}
-            practiceLabel={practiceLabel}
-            onCompleteCard={handleCompleteWritten}
-            onPracticeAgain={handlePracticeAgain}
-            onBackHome={() => navigate('home')}
-          />
-        )}
-
-        {view === 'immerse' && (
-          <ComprehensionView
-            learnedCount={learnedCards.length}
-            completedDialogues={completedDialogues}
-            readGrammarIds={readGrammarIds}
-            onCompleteDialogue={handleCompleteDialogue}
-            onReadGrammar={handleReadGrammar}
+            onFinish={() => navigate('home')}
           />
         )}
 
         {view === 'deck' && (
           <DeckView
             cards={allCards}
+            specialLessons={specialLessons}
+            completedLessons={state.completedLessons}
             reviews={state.reviews}
-            pinnedTopic={state.settings.pinnedTopic}
-            onPinTopic={handlePinTopic}
-            onPracticeCards={startCustomWrittenPractice}
+            onPracticeWord={handlePracticeWordFromLibrary}
+            onPracticeLesson={handlePracticeLessonFromLibrary}
             onAddCustomCard={handleAddCustomCard}
             onDeleteCustomCard={handleDeleteCustomCard}
           />

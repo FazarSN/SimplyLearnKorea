@@ -1,17 +1,19 @@
 # SimplyLearnKorea
 
-A calm, minimal, offline-first Korean vocabulary & comprehension trainer designed for learners who **already know how to read 한글** and want a sustainable daily habit (**1 new word per day + due reviews + written test**).
+A calm, ultra-simple, offline-first Korean learning PWA designed for learners who **already know how to read 한글**.
 
-## Features (v0.2.0)
+One day = **one focused bite-sized lesson**, quick due reviews (if any), and a **2-step written check** (first with example, then without example).
 
-- **1 new word/day + SM-2 Spaced Repetition** — Gentle default daily habit (adjustable in Settings).
-- **Spiral Curriculum + Topic Pinning** — Interleaves greetings, pronouns, verbs, food, adjectives, places, time, everyday things, numbers, and family from Week 1 (with optional Topic Order or pinning any topic in Deck).
-- **200 curated TOPIK 1 / A1 words + Custom Words** — Natural example sentences with **zero romanization by default**.
-- **Sentence & Conjugation X-Ray** — Tap-to-inspect particle/ending breakdowns (`은/는`, `이/가`, `을/를`, `에/에서`), real-speech verb/adjective conjugation strips (Polite + Past + irregular rules), pure-Hangul sound-shift pronunciation guides (e.g., `먹어요 [머거요]`, `좋아요 [조아요]`), and dual-speed `ko-KR` audio (`1×` & `0.6×`).
-- **3-Step Daily Written Test + Syllable Diff** — Write each daily word with example, from memory (with audio & hint), and inside a real sentence cloze (toggleable), with Jamo-level feedback when a syllable is close (`Check 받침`, `Check vowel`).
-- **Non-Destructive Practice Modes** — Repeat today's writing drill, restart today's lesson, drill tricky words, practice learned words, or drill any word/topic from the Deck.
-- **Immerse Tab (Grammar + Mini-Dialogues)** — 12 unlockable 1-minute grammar cards and 10 progressive everyday conversations with pure-Hangul reading first, sequential `Play All` audio, tap-to-reveal X-Ray, and quick comprehension checks.
-- **Progress Tracking & Local-Only Backup** — Active & longest streak, daily goal tracker, mastered count, 90-day activity heatmap, and 1-tap JSON backup/restore (`localStorage`, zero login, offline-capable PWA).
+## How It Works (v0.3.0)
+
+- **One Unified Daily Lesson Stream (`228` lessons):** Naturally rotates across:
+  1. **New Word** (200 curated TOPIK 1 words interleaved in spiral order, zero romanization)
+  2. **Grammar Lesson** (12 short 1-minute guides with quick check + writing practice)
+  3. **Mini-Dialogue** (10 everyday conversations with `Play` audio, tap-to-reveal English, quiz + writing practice)
+  4. **Real Korean** (6 practical sound-linking, politeness, counting & cultural tips)
+- **Built-In Sentence & Conjugation Help:** Polite present/past conjugation strips, pure-한글 spoken sound shifts (e.g., `먹어요 [머거요]`), tap-to-inspect `SentenceXRay` breakdowns, and dual-speed `ko-KR` audio (`1×` & `0.6×`).
+- **2-Step Daily Written Test:** Type each day's word or phrase correctly twice — **Step 1/2 with example**, **Step 2/2 without example** — with optional hints and gentle syllable-level diff feedback.
+- **3 Calm Tabs (`Today`, `Library`, `Settings`):** Replay today's lesson or writing drill anytime without touching your streak; browse words or jump straight into any guide/dialogue in **Library**; back up/restore JSON locally (`localStorage`, offline PWA).
 
 ## Local Development
 

@@ -64,7 +64,7 @@ export function SettingsView({
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
         <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-          Tune your daily habit and back up your progress.
+          Keep your daily habit light and back up your progress anytime.
         </p>
       </header>
 
@@ -72,15 +72,15 @@ export function SettingsView({
       <section className="surface-card rounded-2xl p-5 space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 className="text-sm font-semibold">New words per day</h2>
+            <h2 className="text-sm font-semibold">New lessons per day</h2>
             <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-              Due SRS reviews are always included automatically.
+              Each day rotates words, grammar, dialogues, and real Korean tips.
             </p>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
-              aria-label="Decrease daily new words"
+              aria-label="Decrease daily new lessons"
               onClick={() =>
                 onUpdateSettings({ dailyNewGoal: Math.max(1, state.settings.dailyNewGoal - 1) })
               }
@@ -94,9 +94,9 @@ export function SettingsView({
             </span>
             <button
               type="button"
-              aria-label="Increase daily new words"
+              aria-label="Increase daily new lessons"
               onClick={() =>
-                onUpdateSettings({ dailyNewGoal: Math.min(30, state.settings.dailyNewGoal + 1) })
+                onUpdateSettings({ dailyNewGoal: Math.min(10, state.settings.dailyNewGoal + 1) })
               }
               className="flex h-8 w-8 items-center justify-center rounded-lg text-base font-semibold"
               style={{ backgroundColor: 'var(--surface-muted)', color: 'var(--text)' }}
@@ -107,7 +107,7 @@ export function SettingsView({
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {[1, 3, 5, 10].map((preset) => {
+          {[1, 2, 3, 5].map((preset) => {
             const active = state.settings.dailyNewGoal === preset;
             return (
               <button
@@ -127,80 +127,7 @@ export function SettingsView({
         </div>
       </section>
 
-      {/* Learning Path & Daily Test */}
-      <section className="surface-card rounded-2xl p-5 space-y-4">
-        <div className="space-y-2.5">
-          <div>
-            <h2 className="text-sm font-semibold">Learning Path</h2>
-            <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-              Spiral Path mixes greetings, verbs, food, and adjectives early so you build sentences faster.
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            {(
-              [
-                { id: 'spiral', label: 'Spiral Path' },
-                { id: 'topic', label: 'Topic Order' },
-              ] as const
-            ).map((opt) => {
-              const active = state.settings.curriculumOrder === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  id={`btn-order-${opt.id}`}
-                  type="button"
-                  onClick={() => onUpdateSettings({ curriculumOrder: opt.id })}
-                  className="rounded-xl border py-2.5 text-xs font-semibold transition-colors"
-                  style={{
-                    borderColor: active ? 'var(--accent)' : 'var(--border)',
-                    backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
-                    color: active ? 'var(--accent-text)' : 'var(--text-secondary)',
-                  }}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-          {state.settings.pinnedTopic && (
-            <div
-              className="flex items-center justify-between rounded-xl px-3 py-2 text-xs"
-              style={{ backgroundColor: 'var(--surface-muted)', color: 'var(--text-secondary)' }}
-            >
-              <span>
-                Pinned topic: <strong style={{ color: 'var(--text)' }}>{state.settings.pinnedTopic}</strong>
-              </span>
-              <button
-                type="button"
-                onClick={() => onUpdateSettings({ pinnedTopic: null })}
-                className="font-semibold"
-                style={{ color: 'var(--accent-text)' }}
-              >
-                Clear pin
-              </button>
-            </div>
-          )}
-        </div>
-
-        <div className="border-t pt-4" style={{ borderColor: 'var(--border)' }}>
-          <label className="flex items-center justify-between gap-4 cursor-pointer">
-            <div>
-              <span className="block text-sm font-medium">Sentence cloze in written test (Step 3)</span>
-              <span className="block text-xs" style={{ color: 'var(--text-secondary)' }}>
-                Adds a fill-in-the-blank sentence prompt after memory recall.
-              </span>
-            </div>
-            <input
-              type="checkbox"
-              checked={state.settings.includeClozeInWrittenTest}
-              onChange={(e) => onUpdateSettings({ includeClozeInWrittenTest: e.target.checked })}
-              className="h-4 w-4 accent-[#0f766e]"
-            />
-          </label>
-        </div>
-      </section>
-
-      {/* Appearance & Study Preferences */}
+      {/* Theme & Audio */}
       <section className="surface-card rounded-2xl p-5 space-y-5">
         <div className="space-y-2.5">
           <h2 className="text-sm font-semibold">Theme</h2>
@@ -228,12 +155,12 @@ export function SettingsView({
           </div>
         </div>
 
-        <div className="border-t pt-4 space-y-3" style={{ borderColor: 'var(--border)' }}>
+        <div className="border-t pt-4" style={{ borderColor: 'var(--border)' }}>
           <label className="flex items-center justify-between gap-4 cursor-pointer">
             <div>
               <span className="block text-sm font-medium">Auto-play Korean audio</span>
               <span className="block text-xs" style={{ color: 'var(--text-secondary)' }}>
-                Pronounce each new card automatically when shown.
+                Pronounce new words automatically when shown.
               </span>
             </div>
             <input
@@ -243,30 +170,15 @@ export function SettingsView({
               className="h-4 w-4 accent-[#0f766e]"
             />
           </label>
-
-          <label className="flex items-center justify-between gap-4 cursor-pointer">
-            <div>
-              <span className="block text-sm font-medium">Show example sentence on front</span>
-              <span className="block text-xs" style={{ color: 'var(--text-secondary)' }}>
-                Helpful for reading words in context before flipping.
-              </span>
-            </div>
-            <input
-              type="checkbox"
-              checked={state.settings.showExampleOnFront}
-              onChange={(e) => onUpdateSettings({ showExampleOnFront: e.target.checked })}
-              className="h-4 w-4 accent-[#0f766e]"
-            />
-          </label>
         </div>
       </section>
 
       {/* Backup & Restore */}
       <section className="surface-card rounded-2xl p-5 space-y-4">
         <div>
-          <h2 className="text-sm font-semibold">Backup & Restore</h2>
+          <h2 className="text-sm font-semibold">Backup &amp; Restore</h2>
           <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-            All progress is stored locally on this device. Export JSON anytime to keep a backup or move to another device.
+            Progress is saved locally on this device. Export JSON anytime to back up or switch phones.
           </p>
         </div>
 
@@ -324,7 +236,7 @@ export function SettingsView({
         <div>
           <h2 className="text-sm font-semibold">Reset progress</h2>
           <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-            Clears review history, streak, and heatmap. Keeps custom words.
+            Clears lesson history, streak, and heatmap. Keeps custom words.
           </p>
         </div>
 
@@ -366,7 +278,7 @@ export function SettingsView({
       </section>
 
       <footer className="pt-2 text-center text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
-        SimplyLearnKorea · Offline-first PWA · No romanization by default
+        SimplyLearnKorea · One calm lesson a day · No romanization
       </footer>
     </div>
   );

@@ -48,21 +48,66 @@ export interface ReviewState {
   introducedDate: string;
 }
 
+export type LessonKind = 'word' | 'grammar' | 'immersive' | 'real_korean';
+
+export interface WritingTarget {
+  id: string;
+  korean: string;
+  english: string;
+  partOfSpeech?: string;
+  exampleKo: string;
+  exampleEn: string;
+}
+
+export interface QuickQuestion {
+  question: string;
+  options: string[];
+  correctIndex: number;
+}
+
+export interface GuideLessonContent {
+  id: string;
+  title: string;
+  patternKo: string;
+  summary: string;
+  points: string[];
+  examples: { ko: string; en: string }[];
+  quiz: QuickQuestion;
+  writingTarget: WritingTarget;
+}
+
+export interface DailyLesson {
+  id: string;
+  kind: LessonKind;
+  title: string;
+  subtitle: string;
+  wordCard?: VocabCard;
+  guide?: GuideLessonContent;
+  dialogue?: {
+    id: string;
+    titleEn: string;
+    titleKo: string;
+    situation: string;
+    lines: { speaker: 'A' | 'B'; ko: string; en: string }[];
+    quiz: QuickQuestion;
+  };
+  writingTarget: WritingTarget;
+}
+
 export interface ActivityEntry {
   reviews: number;
   newWords: number;
-  /** Card IDs that passed the daily 2-step written test on this date */
+  /** Daily lesson IDs studied on this date */
+  lessonsStudied?: string[];
+  /** WritingTarget IDs (or legacy card IDs) that passed the 2-step written test on this date */
   writtenDone?: string[];
 }
 
 export interface AppSettings {
+  /** Number of new daily lessons per day (default 1) */
   dailyNewGoal: number;
   theme: 'light' | 'dark' | 'system';
-  showExampleOnFront: boolean;
   autoPlayAudio: boolean;
-  curriculumOrder: 'spiral' | 'topic';
-  pinnedTopic: TopicId | null;
-  includeClozeInWrittenTest: boolean;
 }
 
 export interface AppState {
@@ -71,19 +116,18 @@ export interface AppState {
   reviews: Record<string, ReviewState>;
   activity: Record<string, ActivityEntry>;
   customCards: VocabCard[];
-  completedDialogues?: string[];
-  readGrammarIds?: string[];
+  completedLessons: string[];
 }
 
-export interface DailyQueue {
+export interface DailyPlan {
   dueCards: VocabCard[];
-  newCards: VocabCard[];
-  writtenPendingCards: VocabCard[];
+  newLessons: DailyLesson[];
+  studiedLessonsToday: DailyLesson[];
+  writtenPendingTargets: WritingTarget[];
   writtenDoneToday: number;
   writtenTotalToday: number;
-  newRemainingToday: number;
-  newStudiedToday: number;
+  lessonsDoneToday: number;
   reviewsDoneToday: number;
 }
 
-export type AppView = 'home' | 'study' | 'written' | 'immerse' | 'deck' | 'settings';
+export type AppView = 'home' | 'session' | 'deck' | 'settings';

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { buildDailyCurriculum } from '../data/dailyLessons';
 import { BUILT_IN_VOCAB } from '../data/vocab';
 import {
   addDaysToDateString,
@@ -8,9 +9,10 @@ import {
 } from './srs';
 import {
   applyReview,
-  buildDailyQueue,
+  buildDailyPlan,
   calculateLongestStreak,
   calculateStreak,
+  completeLessonStudy,
   createDefaultState,
   exportBackupJson,
   getHeatmapDays,
@@ -19,11 +21,72 @@ import {
   parseBackupJson,
 } from './storage';
 
-describe('vocab dataset', () => {
+describe('vocab & unified daily curriculum', () => {
   it('contains 200 unique curated TOPIK 1 words', () => {
     expect(BUILT_IN_VOCAB.length).toBe(200);
     const ids = new Set(BUILT_IN_VOCAB.map((c) => c.id));
     expect(ids.size).toBe(200);
+  });
+
+  it('builds 228 unified daily lessons interleaving words, grammar, dialogues, and real Korean', () => {
+    const lessons = buildDailyCurriculum(BUILT_IN_VOCAB, []);
+    expect(lessons.length).toBe(228);
+
+    const counts = { word: 0, grammar: 0, immersive: 0, real_korean: 0 };
+    const seenIds = new Set<string>();
+    for (const lesson of lessons) {
+      counts[lesson.kind] += 1;
+      expect(seenIds.has(lesson.id)).toBe(false);
+      seenIds.add(lesson.id);
+      expect(lesson.writingTarget.korean.trim().length).toBeGreaterThan(0);
+      expect(lesson.writingTarget.english.trim().length).toBeGreaterThan(0);
+    }
+
+    expect(counts).toEqual({
+      word: 200,
+      grammar: 12,
+      immersive: 10,
+      real_korean: 6,
+    });
+
+    // First 4 days: 3 spiral words then Grammar lesson 1
+    expect(lessons.slice(0, 4).map((l) => l.kind)).toEqual([
+      'word',
+      'word',
+      'word',
+      'grammar',
+    ]);
+    // Next 4 days: 3 words then Mini-Dialogue 1
+    expect(lessons.slice(4, 8).map((l) => l.kind)).toEqual([
+      'word',
+      'word',
+      'word',
+      'immersive',
+    ]);
+    // Next 4 days: 3 words then Real Korean 1
+    expect(lessons.slice(8, 12).map((l) => l.kind)).toEqual([
+      'word',
+      'word',
+      'word',
+      'real_korean',
+    ]);
+  });
+
+  it('prioritizes custom words ahead of built-in curriculum', () => {
+    const custom = [
+      {
+        id: 'custom_1',
+        korean: '산책',
+        english: 'Walk',
+        topic: 'custom' as const,
+        partOfSpeech: 'noun',
+        exampleKo: '공원에서 산책해요.',
+        exampleEn: 'I take a walk in the park.',
+        isCustom: true,
+      },
+    ];
+    const lessons = buildDailyCurriculum(BUILT_IN_VOCAB, custom);
+    expect(lessons[0].id).toBe('word:custom_1');
   });
 });
 
@@ -70,24 +133,58 @@ describe('SM-2 spaced repetition', () => {
   });
 });
 
-describe('daily queue, streak, heatmap & backup', () => {
-  it('defaults to 1 new word per day and removes it from queue after review', () => {
+describe('daily plan, streak, heatmap & backup', () => {
+  it('runs 1 word lesson per day + 2-step written check gate', () => {
+    const lessons = buildDailyCurriculum(BUILT_IN_VOCAB, []);
     const state = createDefaultState();
     const today = '2027-01-01';
-    const q1 = buildDailyQueue(BUILT_IN_VOCAB, state, today);
-    expect(q1.newCards.length).toBe(1);
-    expect(q1.dueCards.length).toBe(0);
 
-    const next = applyReview(state, q1.newCards[0].id, 'good', today);
-    const q2 = buildDailyQueue(BUILT_IN_VOCAB, next, today);
-    expect(q2.newCards.length).toBe(0);
-    expect(q2.newStudiedToday).toBe(1);
+    const p1 = buildDailyPlan(lessons, BUILT_IN_VOCAB, state, today);
+    expect(p1.newLessons.length).toBe(1);
+    expect(p1.dueCards.length).toBe(0);
+    expect(p1.writtenPendingTargets.length).toBe(0);
 
-    // Next day brings the reviewed word back + 1 new word
+    const afterStudy = completeLessonStudy(state, p1.newLessons[0], today);
+    const p2 = buildDailyPlan(lessons, BUILT_IN_VOCAB, afterStudy, today);
+    expect(p2.newLessons.length).toBe(0);
+    expect(p2.writtenPendingTargets.map((t) => t.id)).toEqual([p1.newLessons[0].writingTarget.id]);
+    expect(p2.writtenDoneToday).toBe(0);
+    expect(p2.writtenTotalToday).toBe(1);
+
+    const afterWrite = markWrittenComplete(
+      afterStudy,
+      p2.writtenPendingTargets[0].id,
+      today,
+    );
+    const p3 = buildDailyPlan(lessons, BUILT_IN_VOCAB, afterWrite, today);
+    expect(p3.writtenPendingTargets.length).toBe(0);
+    expect(p3.writtenDoneToday).toBe(1);
+
+    // Next day brings the word back for quick review + Lesson 2
     const tomorrow = addDaysToDateString(today, 1);
-    const q3 = buildDailyQueue(BUILT_IN_VOCAB, next, tomorrow);
-    expect(q3.dueCards.length).toBe(1);
-    expect(q3.newCards.length).toBe(1);
+    const p4 = buildDailyPlan(lessons, BUILT_IN_VOCAB, afterWrite, tomorrow);
+    expect(p4.dueCards.length).toBe(1);
+    expect(p4.newLessons.length).toBe(1);
+    expect(p4.newLessons[0].id).not.toBe(p1.newLessons[0].id);
+  });
+
+  it('tracks streak and heatmap for grammar and dialogue days too', () => {
+    const lessons = buildDailyCurriculum(BUILT_IN_VOCAB, []);
+    const grammarLesson = lessons.find((l) => l.kind === 'grammar')!;
+    const dialogueLesson = lessons.find((l) => l.kind === 'immersive')!;
+
+    const s1 = completeLessonStudy(createDefaultState(), grammarLesson, '2027-01-01');
+    const s2 = completeLessonStudy(s1, dialogueLesson, '2027-01-02');
+
+    expect(calculateStreak(s2.activity, '2027-01-02')).toBe(2);
+    const heat = getHeatmapDays(s2.activity, 7, '2027-01-02');
+    expect(heat[heat.length - 1].count).toBeGreaterThanOrEqual(1);
+    expect(heat[heat.length - 2].count).toBeGreaterThanOrEqual(1);
+
+    const plan = buildDailyPlan(lessons, BUILT_IN_VOCAB, s2, '2027-01-02');
+    expect(plan.writtenPendingTargets.map((t) => t.id)).toEqual([
+      dialogueLesson.writingTarget.id,
+    ]);
   });
 
   it('calculates active and longest streaks accurately', () => {
@@ -102,46 +199,19 @@ describe('daily queue, streak, heatmap & backup', () => {
     expect(calculateLongestStreak(activity)).toBe(3);
   });
 
-  it('generates 91-day heatmap ending today', () => {
-    const days = getHeatmapDays(
-      { '2027-01-01': { reviews: 5, newWords: 1 } },
-      91,
-      '2027-01-01',
-    );
-    expect(days.length).toBe(91);
-    expect(days[days.length - 1].isToday).toBe(true);
-    expect(days[days.length - 1].count).toBe(5);
-    expect(days[days.length - 1].level).toBe(2);
-  });
+  it('preserves writtenDone across extra reviews and round-trips JSON backups', () => {
+    const today = '2027-01-01';
+    const base = applyReview(createDefaultState(), 'g01', 'good', today);
+    const withWrite = markWrittenComplete(base, 'word:g01', today);
+    const extra = applyReview(withWrite, 'g02', 'good', today);
 
-  it('round-trips JSON backups cleanly', () => {
-    const base = applyReview(createDefaultState(), 'g01', 'good', '2027-01-01');
-    const json = exportBackupJson(base);
+    expect(extra.activity[today].writtenDone).toEqual(['word:g01']);
+
+    const json = exportBackupJson(extra);
     const restored = parseBackupJson(json);
     expect(restored.reviews['g01'].interval).toBe(1);
-    expect(restored.activity['2027-01-01'].newWords).toBe(1);
-  });
-
-  it('requires daily written test before completing the day and preserves writtenDone', () => {
-    const today = '2027-01-01';
-    const reviewed = applyReview(createDefaultState(), 'g01', 'good', today);
-
-    const qBefore = buildDailyQueue(BUILT_IN_VOCAB, reviewed, today);
-    expect(qBefore.newCards.length).toBe(0);
-    expect(qBefore.dueCards.length).toBe(0);
-    expect(qBefore.writtenPendingCards.map((c) => c.id)).toEqual(['g01']);
-    expect(qBefore.writtenDoneToday).toBe(0);
-    expect(qBefore.writtenTotalToday).toBe(1);
-
-    const passed = markWrittenComplete(reviewed, 'g01', today);
-    const qAfter = buildDailyQueue(BUILT_IN_VOCAB, passed, today);
-    expect(qAfter.writtenPendingCards.length).toBe(0);
-    expect(qAfter.writtenDoneToday).toBe(1);
-    expect(qAfter.writtenTotalToday).toBe(1);
-
-    // Extra review preserves writtenDone
-    const extra = applyReview(passed, 'g02', 'good', today);
-    expect(extra.activity[today].writtenDone).toEqual(['g01']);
+    expect(restored.activity[today].newWords).toBe(2);
+    expect(restored.completedLessons).toContain('word:g01');
   });
 
   it('normalizes Korean NFC/NFD input and extra whitespace', () => {

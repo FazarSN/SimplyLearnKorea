@@ -1,27 +1,21 @@
-import { BookOpen, Compass, Home, Layers, Settings } from 'lucide-react';
+import { Home, Layers, Settings } from 'lucide-react';
 import type { AppView } from '../types';
 
 interface NavbarProps {
   currentView: AppView;
   onNavigate: (view: AppView) => void;
-  queueCount: number;
-  hasNewImmerse?: boolean;
+  hasPendingToday: boolean;
 }
 
 const NAV_ITEMS: { id: AppView; label: string; icon: typeof Home }[] = [
   { id: 'home', label: 'Today', icon: Home },
-  { id: 'study', label: 'Study', icon: BookOpen },
-  { id: 'immerse', label: 'Immerse', icon: Compass },
-  { id: 'deck', label: 'Deck', icon: Layers },
+  { id: 'deck', label: 'Library', icon: Layers },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
-export function Navbar({
-  currentView,
-  onNavigate,
-  queueCount,
-  hasNewImmerse = false,
-}: NavbarProps) {
+export function Navbar({ currentView, onNavigate, hasPendingToday }: NavbarProps) {
+  const effectiveView: AppView = currentView === 'session' ? 'home' : currentView;
+
   return (
     <nav
       aria-label="Primary navigation"
@@ -31,7 +25,7 @@ export function Navbar({
         borderColor: 'var(--border)',
       }}
     >
-      <div className="mx-auto flex max-w-2xl items-center justify-around px-2 py-2 md:justify-between md:px-3 md:py-3">
+      <div className="mx-auto flex max-w-2xl items-center justify-around px-3 py-2 md:justify-between md:py-3">
         <button
           type="button"
           onClick={() => onNavigate('home')}
@@ -51,16 +45,16 @@ export function Navbar({
         <div className="flex w-full items-center justify-around md:w-auto md:gap-1">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
-            const active = currentView === item.id;
-            const showStudyDot = item.id === 'study' && queueCount > 0 && !active;
-            const showImmerseDot = item.id === 'immerse' && hasNewImmerse && !active;
+            const active = effectiveView === item.id;
+            const showDot = item.id === 'home' && hasPendingToday && !active;
+
             return (
               <button
                 key={item.id}
                 id={`nav-${item.id}`}
                 type="button"
                 onClick={() => onNavigate(item.id)}
-                className="relative flex flex-col items-center gap-0.5 rounded-xl px-2.5 py-1.5 text-[10px] sm:text-[11px] font-medium transition-colors md:flex-row md:gap-2 md:px-3 md:py-2 md:text-xs"
+                className="relative flex flex-col items-center gap-0.5 rounded-xl px-5 py-1.5 text-[11px] font-medium transition-colors md:flex-row md:gap-2 md:px-3.5 md:py-2 md:text-xs"
                 style={{
                   color: active ? 'var(--accent-text)' : 'var(--text-secondary)',
                   backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
@@ -68,18 +62,11 @@ export function Navbar({
               >
                 <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.2 : 1.8} />
                 <span>{item.label}</span>
-                {showStudyDot && (
+                {showDot && (
                   <span
-                    className="absolute right-2 top-1 h-2 w-2 rounded-full md:static md:h-1.5 md:w-1.5"
+                    className="absolute right-3.5 top-1 h-2 w-2 rounded-full md:static md:h-1.5 md:w-1.5"
                     style={{ backgroundColor: 'var(--accent)' }}
-                    aria-label={`${queueCount} cards due`}
-                  />
-                )}
-                {showImmerseDot && (
-                  <span
-                    className="absolute right-2 top-1 h-2 w-2 rounded-full md:static md:h-1.5 md:w-1.5"
-                    style={{ backgroundColor: 'var(--amber)' }}
-                    aria-label="New immersion content unlocked"
+                    aria-label="Today's lesson waiting"
                   />
                 )}
               </button>

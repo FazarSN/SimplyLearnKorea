@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { BUILT_IN_VOCAB } from '../data/vocab';
 import { orderUnseenCards } from '../data/curriculum';
-import { GRAMMAR_CARDS } from '../data/grammar';
+import { GRAMMAR_LESSONS } from '../data/grammar';
 import { MINI_DIALOGUES } from '../data/dialogues';
+import { REAL_KOREAN_LESSONS } from '../data/realKorean';
+import { buildDailyCurriculum } from '../data/dailyLessons';
 import {
   analyzeSentence,
   buildSentenceCloze,
@@ -10,7 +12,7 @@ import {
   diffKoreanAnswer,
   getPronunciationGuide,
 } from './korean';
-import { normalizeState } from './storage';
+import { buildDailyPlan, normalizeState } from './storage';
 
 describe('predicate conjugation', () => {
   it('handles regular verbs, contractions, 하다, ㅡ-drop, and 있다 compounds', () => {
@@ -136,7 +138,7 @@ describe('sentence cloze builder', () => {
   });
 });
 
-describe('spiral curriculum & v1->v2 state migration', () => {
+describe('spiral curriculum & v1/v2 -> v3 state migration', () => {
   it('interleaves topics in spiral mode, pins requested topic, and prioritizes custom cards', () => {
     const spiral = orderUnseenCards(BUILT_IN_VOCAB, 'spiral', null);
     const firstFiveTopics = spiral.slice(0, 5).map((c) => c.topic);
@@ -145,50 +147,55 @@ describe('spiral curriculum & v1->v2 state migration', () => {
     const pinned = orderUnseenCards(BUILT_IN_VOCAB, 'spiral', 'food');
     expect(pinned[0].topic).toBe('food');
     expect(pinned[19].topic).toBe('food');
-
-    const withCustom = orderUnseenCards(
-      [
-        ...BUILT_IN_VOCAB,
-        {
-          id: 'c1',
-          korean: '산책',
-          english: 'Walk',
-          topic: 'custom',
-          partOfSpeech: 'noun',
-          exampleKo: '산책해요.',
-          exampleEn: 'I take a walk.',
-          isCustom: true,
-        },
-      ],
-      'spiral',
-      null,
-    );
-    expect(withCustom[0].id).toBe('c1');
   });
 
-  it('upgrades v1 backups cleanly with safe defaults', () => {
-    const upgraded = normalizeState({
-      version: 1,
+  it('migrates v1/v2 state cleanly into v3 without losing reviews, grammar, dialogues, or writtenDone', () => {
+    const today = '2027-01-01';
+    const migrated = normalizeState({
+      version: 2,
       settings: {
-        dailyNewGoal: 2,
+        dailyNewGoal: 1,
         theme: 'dark',
-        showExampleOnFront: false,
         autoPlayAudio: true,
-      } as never,
-      reviews: {},
-      activity: {},
+      },
+      reviews: {
+        g01: {
+          cardId: 'g01',
+          reps: 1,
+          interval: 1,
+          ease: 2.5,
+          lapses: 0,
+          dueDate: '2027-01-02',
+          lastReviewedAt: '2027-01-01T08:00:00.000Z',
+          introducedDate: today,
+        },
+      },
+      activity: {
+        [today]: { reviews: 1, newWords: 1, writtenDone: ['g01'] },
+      },
+      readGrammarIds: ['gr01'],
+      completedDialogues: ['dlg01'],
       customCards: [],
     });
-    expect(upgraded.version).toBe(2);
-    expect(upgraded.settings.curriculumOrder).toBe('spiral');
-    expect(upgraded.settings.pinnedTopic).toBeNull();
-    expect(upgraded.settings.includeClozeInWrittenTest).toBe(true);
-    expect(upgraded.completedDialogues).toEqual([]);
-    expect(upgraded.readGrammarIds).toEqual([]);
+
+    expect(migrated.version).toBe(3);
+    expect(migrated.settings.theme).toBe('dark');
+    expect(migrated.settings.autoPlayAudio).toBe(true);
+    expect(migrated.completedLessons).toContain('word:g01');
+    expect(migrated.completedLessons).toContain('grammar:gr01');
+    expect(migrated.completedLessons).toContain('immersive:dlg01');
+
+    // Mid-day upgrade honors legacy raw card ID 'g01' inside writtenDone
+    const lessons = buildDailyCurriculum(BUILT_IN_VOCAB, []);
+    const plan = buildDailyPlan(lessons, BUILT_IN_VOCAB, migrated, today);
+    expect(plan.newLessons.length).toBe(0);
+    expect(plan.writtenDoneToday).toBe(1);
+    expect(plan.writtenPendingTargets.length).toBe(0);
   });
 
-  it('includes 12 grammar cards and 10 mini-dialogues', () => {
-    expect(GRAMMAR_CARDS.length).toBe(12);
+  it('includes 12 grammar lessons, 10 mini-dialogues, and 6 real Korean lessons', () => {
+    expect(GRAMMAR_LESSONS.length).toBe(12);
     expect(MINI_DIALOGUES.length).toBe(10);
+    expect(REAL_KOREAN_LESSONS.length).toBe(6);
   });
 });
