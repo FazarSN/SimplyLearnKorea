@@ -23,8 +23,6 @@ import { speakKorean, speakKoreanSlow } from '../lib/speech';
 
 interface QuizViewProps {
   questions: QuizQuestion[];
-  learnedWordsCount: number;
-  learnedConceptsCount: number;
   onRetake: () => void;
   onFinish: () => void;
 }
@@ -73,8 +71,6 @@ const DIFFICULTY_META: Record<QuizDifficulty, { label: string; bg: string; color
 
 export function QuizView({
   questions,
-  learnedWordsCount,
-  learnedConceptsCount,
   onRetake,
   onFinish,
 }: QuizViewProps) {
@@ -149,7 +145,7 @@ export function QuizView({
         </div>
         <h1 className="text-2xl font-semibold tracking-tight">No learned words yet</h1>
         <p className="mt-2 text-sm" style={{ color: 'var(--text-secondary)' }}>
-          Finish at least one daily lesson first, then come back here for a quick 10-question checkup.
+          Finish 1 lesson first.
         </p>
         <button
           id="btn-quiz-empty-back"
@@ -169,10 +165,10 @@ export function QuizView({
     const pct = Math.round((scoreCount / questions.length) * 100);
     const message =
       pct >= 90
-        ? 'Sharp memory! Everything is sticking really well.'
+        ? 'Great recall!'
         : pct >= 70
-          ? 'Solid checkup! Review the missed items once and keep going.'
-          : 'Good warm-up! Quick reviews help lock these in faster.';
+          ? 'Nice work!'
+          : 'Keep practicing.';
 
     return (
       <div className="animate-view mx-auto max-w-lg space-y-5 px-4 pt-safe pb-24 md:pt-8 md:pb-12">
@@ -188,7 +184,7 @@ export function QuizView({
           </div>
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-tertiary)' }}>
-              Checkup complete
+              Done
             </p>
             <h1 className="mt-1 text-4xl font-bold tracking-tight tabular-nums">
               {scoreCount}
@@ -197,7 +193,7 @@ export function QuizView({
               </span>
             </h1>
             <p className="mt-1 text-xs font-semibold" style={{ color: pct >= 70 ? 'var(--good)' : 'var(--amber)' }}>
-              {pct}% · {learnedWordsCount} words &amp; {learnedConceptsCount} concepts learned
+              {pct}%
             </p>
           </div>
           <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
@@ -243,7 +239,7 @@ export function QuizView({
               }}
             >
               <RotateCcw className="h-4 w-4" />
-              <span>Try another 10</span>
+              <span>Try again</span>
             </button>
             <button
               id="btn-quiz-done-home"

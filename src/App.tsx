@@ -337,8 +337,6 @@ export default function App() {
         {view === 'quiz' && (
           <QuizView
             questions={quizQuestions}
-            learnedWordsCount={learnedCards.length}
-            learnedConceptsCount={completedSpecialLessons.length}
             onRetake={handleStartQuiz}
             onFinish={() => navigate('home')}
           />

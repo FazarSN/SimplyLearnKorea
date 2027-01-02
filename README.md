@@ -4,7 +4,7 @@ A calm, ultra-simple, offline-first Korean learning PWA designed for learners wh
 
 One day = **one focused bite-sized lesson**, quick due reviews (if any), and a **2-step written check** (first with example, then without example).
 
-## How It Works (v0.5.0 — Full TOPIK I Level 1 + Checkup Test)
+## How It Works (v1.0.0 — Full TOPIK I Level 1 + Checkup Test)
 
 - **One Unified Daily Lesson Stream (`853` audited lessons):**
   - **Stage 1 (`228` lessons — Foundation):** Original sequence preserved identically (`200` core words, `12` grammar, `10` mini-dialogues, `6` Real Korean tips).
@@ -12,8 +12,8 @@ One day = **one focused bite-sized lesson**, quick due reviews (if any), and a *
   - Pure-한글 throughout with zero romanization.
 - **Built-In Sentence & Conjugation Help:** Polite present/past conjugation strips (including `ㅂ`, `ㄷ`, `르`, `ㅡ`, `하다` irregulars, bright-vowel harmony `얇아요`, and `ㅚ → ㅙ` contraction `오래돼요`), pure-한글 spoken sound shifts (e.g., `먹어요 [머거요]`, `편리하다 [펼리하다]`, `정류장 [정뉴장]`), tap-to-inspect `SentenceXRay` breakdowns, and dual-speed `ko-KR` audio (`1×` & `0.6×`).
 - **2-Step Daily Written Test:** Type each day's word or phrase correctly twice — **Step 1/2 with example**, **Step 2/2 without example** — with optional hints and gentle syllable-level diff feedback.
-- **10-Question Checkup Test (`v0.5.0`):** Optional mixed-skill self-test built strictly from words and concepts you have already learned. Combines **Listening** (audio choice & dictation), **Reading** (word choice, grammar/dialogue comprehension & fill-in-the-blank), **Translating** (word & sentence matching), and **Writing** (Hangul recall with Jamo diff) across **Easy / Medium / Hard** difficulties, with a score card and missed-item review — zero side effects on your streak or SM-2 schedule.
-- **3 Calm Tabs (`Today`, `Library`, `Settings`):** Replay today's lesson or writing drill anytime without touching your streak; browse all `800` words or jump straight into any of the `53` guides & dialogues in **Library**; back up/restore JSON locally (`localStorage`, offline PWA).
+- **Checkup Test:** Optional 10-question mixed-skill self-test built strictly from words and concepts you have already learned. Combines **Listening** (audio choice & dictation), **Reading** (word choice, grammar/dialogue comprehension & fill-in-the-blank), **Translating** (word & sentence matching), and **Writing** (Hangul recall with Jamo diff) across **Easy / Medium / Hard** difficulties, with a score card and missed-item review — zero side effects on your streak or SM-2 schedule.
+- **3 Calm Tabs (`Today`, `Library`, `Settings`):** Clean, minimal copy throughout. Replay today's lesson or writing drill anytime without touching your streak; browse all `800` words or jump straight into any of the `53` guides in **Library**; back up/restore JSON locally (`localStorage`, offline PWA).
 
 ## Local Development
 

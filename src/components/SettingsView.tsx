@@ -63,20 +63,12 @@ export function SettingsView({
     <div className="animate-view mx-auto max-w-2xl space-y-5 px-4 pt-safe pb-24 md:pt-8 md:pb-12">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-        <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-          Keep your daily habit light and back up your progress anytime.
-        </p>
       </header>
 
       {/* Daily Goal */}
       <section className="surface-card rounded-2xl p-5 space-y-4">
         <div className="flex items-center justify-between gap-4">
-          <div>
-            <h2 className="text-sm font-semibold">New lessons per day</h2>
-            <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-              Each day rotates words, grammar, dialogues, and real Korean tips.
-            </p>
-          </div>
+          <h2 className="text-sm font-semibold">Daily lessons</h2>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -157,12 +149,7 @@ export function SettingsView({
 
         <div className="border-t pt-4" style={{ borderColor: 'var(--border)' }}>
           <label className="flex items-center justify-between gap-4 cursor-pointer">
-            <div>
-              <span className="block text-sm font-medium">Auto-play Korean audio</span>
-              <span className="block text-xs" style={{ color: 'var(--text-secondary)' }}>
-                Pronounce new words automatically when shown.
-              </span>
-            </div>
+            <span className="text-sm font-medium">Auto-play audio</span>
             <input
               type="checkbox"
               checked={state.settings.autoPlayAudio}
@@ -173,14 +160,9 @@ export function SettingsView({
         </div>
       </section>
 
-      {/* Backup & Restore */}
-      <section className="surface-card rounded-2xl p-5 space-y-4">
-        <div>
-          <h2 className="text-sm font-semibold">Backup &amp; Restore</h2>
-          <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-            Progress is saved locally on this device. Export JSON anytime to back up or switch phones.
-          </p>
-        </div>
+      {/* Backup */}
+      <section className="surface-card rounded-2xl p-5 space-y-3.5">
+        <h2 className="text-sm font-semibold">Backup</h2>
 
         <div className="flex flex-col gap-2.5 sm:flex-row">
           <button
@@ -195,7 +177,7 @@ export function SettingsView({
             }}
           >
             <Download className="h-3.5 w-3.5" />
-            <span>Export JSON Backup</span>
+            <span>Export JSON</span>
           </button>
 
           <button
@@ -210,7 +192,7 @@ export function SettingsView({
             }}
           >
             <Upload className="h-3.5 w-3.5" />
-            <span>Import JSON Backup</span>
+            <span>Import JSON</span>
           </button>
           <input
             ref={fileInputRef}
@@ -231,14 +213,9 @@ export function SettingsView({
         )}
       </section>
 
-      {/* Danger Zone */}
+      {/* Reset */}
       <section className="surface-card rounded-2xl p-5 flex items-center justify-between gap-4">
-        <div>
-          <h2 className="text-sm font-semibold">Reset progress</h2>
-          <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-            Clears lesson history, streak, and heatmap. Keeps custom words.
-          </p>
-        </div>
+        <h2 className="text-sm font-semibold">Reset progress</h2>
 
         {confirmReset ? (
           <div className="flex items-center gap-2">
@@ -278,7 +255,7 @@ export function SettingsView({
       </section>
 
       <footer className="pt-2 text-center text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
-        SimplyLearnKorea · One calm lesson a day · No romanization
+        SimplyLearnKorea v1.0.0
       </footer>
     </div>
   );

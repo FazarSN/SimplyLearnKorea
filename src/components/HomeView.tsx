@@ -77,7 +77,7 @@ export function HomeView({
   } else if (isWriteOnly) {
     badge = { label: 'Final Step', bg: 'var(--amber-soft)', color: 'var(--amber)' };
     headline = 'Finish your written check';
-    subtitle = 'Write today’s Korean twice: first with example, then without.';
+    subtitle = 'Write with example, then without.';
     ctaLabel = 'Finish Written Test';
   } else if (nextLesson) {
     badge = BADGE_META[nextLesson.kind];
@@ -168,7 +168,7 @@ export function HomeView({
                 style={{ backgroundColor: 'var(--good-soft)', color: 'var(--good)' }}
               >
                 <CheckCircle2 className="h-4.5 w-4.5 shrink-0" />
-                <span>Nice habit. See you tomorrow!</span>
+                <span>See you tomorrow</span>
               </div>
               {hasMoreLessons && (
                 <button
@@ -219,7 +219,7 @@ export function HomeView({
               }}
             >
               <PenLine className="h-3.5 w-3.5" />
-              <span>Practice writing again</span>
+              <span>Practice writing</span>
             </button>
             <button
               id="btn-restart-today"
@@ -232,7 +232,7 @@ export function HomeView({
               }}
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span>Restart today&apos;s lesson</span>
+              <span>Restart lesson</span>
             </button>
           </div>
         )}
@@ -301,11 +301,11 @@ export function HomeView({
             <ClipboardCheck className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <p className="text-sm font-semibold">10-question checkup test</p>
+            <p className="text-sm font-semibold">Checkup Test</p>
             <p className="text-xs truncate" style={{ color: 'var(--text-secondary)' }}>
               {learnedWordsCount + learnedConceptsCount > 0
-                ? `Listen, read, translate & write · ${learnedWordsCount} words learned`
-                : 'Finish your first lesson to unlock your checkup'}
+                ? `${learnedWordsCount} words`
+                : 'Finish 1 lesson first'}
             </p>
           </div>
         </div>

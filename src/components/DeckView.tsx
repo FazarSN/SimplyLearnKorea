@@ -101,7 +101,7 @@ export function DeckView({
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Library</h1>
           <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-            {cards.length} words · {specialLessons.length} guides &amp; dialogues
+            {cards.length} words · {specialLessons.length} guides
           </p>
         </div>
 
@@ -261,7 +261,7 @@ export function DeckView({
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search Korean or English..."
+              placeholder="Search..."
               className="surface-card w-full rounded-2xl py-3 pl-10 pr-4 text-sm focus:outline-none"
               style={{ color: 'var(--text)' }}
             />
