@@ -136,4 +136,4 @@ export interface DailyPlan {
   reviewsDoneToday: number;
 }
 
-export type AppView = 'home' | 'session' | 'deck' | 'settings';
+export type AppView = 'home' | 'session' | 'quiz' | 'deck' | 'settings';

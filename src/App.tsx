@@ -17,6 +17,7 @@ import {
   markWrittenComplete,
   saveState,
 } from './lib/storage';
+import { buildCheckupQuiz, type QuizQuestion } from './lib/quiz';
 import { getLocalDateString } from './lib/srs';
 import type {
   AppSettings,
@@ -30,6 +31,7 @@ import type {
 import { DeckView } from './components/DeckView';
 import { HomeView } from './components/HomeView';
 import { Navbar } from './components/Navbar';
+import { QuizView } from './components/QuizView';
 import { SessionView } from './components/SessionView';
 import { SettingsView } from './components/SettingsView';
 
@@ -44,6 +46,7 @@ export default function App() {
   const [view, setView] = useState<AppView>('home');
   const [bonusLessonCount, setBonusLessonCount] = useState(0);
   const [practice, setPractice] = useState<PracticeSession | null>(null);
+  const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>([]);
 
   const today = getLocalDateString();
 
@@ -125,6 +128,14 @@ export default function App() {
     () => countMastered(allCards, state),
     [allCards, state],
   );
+  const learnedCards = useMemo(
+    () => allCards.filter((card) => Boolean(state.reviews[card.id])),
+    [allCards, state.reviews],
+  );
+  const completedSpecialLessons = useMemo(
+    () => specialLessons.filter((lesson) => isLessonCompleted(lesson, state)),
+    [specialLessons, state],
+  );
   const heatmapDays = useMemo(
     () => getHeatmapDays(state.activity, 91, today),
     [state.activity, today],
@@ -138,6 +149,12 @@ export default function App() {
   const handleStartTodaySession = () => {
     setPractice(null);
     setView('session');
+  };
+
+  const handleStartQuiz = () => {
+    setPractice(null);
+    setQuizQuestions(buildCheckupQuiz(learnedCards, completedSpecialLessons, allCards, 10));
+    setView('quiz');
   };
 
   const handleAddBonusLesson = () => {
@@ -305,12 +322,25 @@ export default function App() {
             totalLessonsCount={allLessons.length}
             masteredWordsCount={masteredWordsCount}
             totalWordsCount={allCards.length}
+            learnedWordsCount={learnedCards.length}
+            learnedConceptsCount={completedSpecialLessons.length}
             heatmapDays={heatmapDays}
             hasMoreLessons={hasMoreLessons}
             onStartSession={handleStartTodaySession}
+            onStartQuiz={handleStartQuiz}
             onPracticeWritingAgain={handlePracticeWritingAgain}
             onRestartTodayLesson={handleRestartTodayLesson}
             onAddBonusLesson={handleAddBonusLesson}
+          />
+        )}
+
+        {view === 'quiz' && (
+          <QuizView
+            questions={quizQuestions}
+            learnedWordsCount={learnedCards.length}
+            learnedConceptsCount={completedSpecialLessons.length}
+            onRetake={handleStartQuiz}
+            onFinish={() => navigate('home')}
           />
         )}
 

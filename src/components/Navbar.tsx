@@ -14,7 +14,8 @@ const NAV_ITEMS: { id: AppView; label: string; icon: typeof Home }[] = [
 ];
 
 export function Navbar({ currentView, onNavigate, hasPendingToday }: NavbarProps) {
-  const effectiveView: AppView = currentView === 'session' ? 'home' : currentView;
+  const effectiveView: AppView =
+    currentView === 'session' || currentView === 'quiz' ? 'home' : currentView;
 
   return (
     <nav

@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   CheckCircle2,
+  ClipboardCheck,
   Flame,
   PenLine,
   Plus,
@@ -19,9 +20,12 @@ interface HomeViewProps {
   totalLessonsCount: number;
   masteredWordsCount: number;
   totalWordsCount: number;
+  learnedWordsCount: number;
+  learnedConceptsCount: number;
   heatmapDays: HeatmapDay[];
   hasMoreLessons: boolean;
   onStartSession: () => void;
+  onStartQuiz: () => void;
   onPracticeWritingAgain: () => void;
   onRestartTodayLesson: () => void;
   onAddBonusLesson: () => void;
@@ -42,9 +46,12 @@ export function HomeView({
   totalLessonsCount,
   masteredWordsCount,
   totalWordsCount,
+  learnedWordsCount,
+  learnedConceptsCount,
   heatmapDays,
   hasMoreLessons,
   onStartSession,
+  onStartQuiz,
   onPracticeWritingAgain,
   onRestartTodayLesson,
   onAddBonusLesson,
@@ -278,6 +285,32 @@ export function HomeView({
           </p>
         </div>
       </section>
+
+      {/* Quiet Optional 10-Question Checkup */}
+      <button
+        id="btn-start-quiz"
+        type="button"
+        onClick={onStartQuiz}
+        className="surface-card flex w-full items-center justify-between gap-3 rounded-2xl p-4 text-left transition-colors hover:opacity-95"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <span
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+            style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+          >
+            <ClipboardCheck className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold">10-question checkup test</p>
+            <p className="text-xs truncate" style={{ color: 'var(--text-secondary)' }}>
+              {learnedWordsCount + learnedConceptsCount > 0
+                ? `Listen, read, translate & write · ${learnedWordsCount} words learned`
+                : 'Finish your first lesson to unlock your checkup'}
+            </p>
+          </div>
+        </div>
+        <ArrowRight className="h-4 w-4 shrink-0" style={{ color: 'var(--text-tertiary)' }} />
+      </button>
 
       {/* 90-Day Heatmap */}
       <section className="surface-card rounded-2xl p-5">
