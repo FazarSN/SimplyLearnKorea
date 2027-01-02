@@ -4,7 +4,7 @@ A calm, ultra-simple, offline-first Korean learning PWA designed for learners wh
 
 One day = **one focused bite-sized lesson**, quick due reviews (if any), and a **2-step written check** (first with example, then without example).
 
-## How It Works (v1.0.0 — Full TOPIK I Level 1 + Checkup Test)
+## How It Works (v1.0 — Full TOPIK I Level 1 + Checkup Test)
 
 - **One Unified Daily Lesson Stream (`853` audited lessons):**
   - **Stage 1 (`228` lessons — Foundation):** Original sequence preserved identically (`200` core words, `12` grammar, `10` mini-dialogues, `6` Real Korean tips).

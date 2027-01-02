@@ -255,7 +255,7 @@ export function SettingsView({
       </section>
 
       <footer className="pt-2 text-center text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
-        SimplyLearnKorea v1.0.0
+        SimplyLearnKorea v1.0
       </footer>
     </div>
   );

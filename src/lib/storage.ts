@@ -164,7 +164,7 @@ export function getStudiedLessonsForDate(
     }
   }
 
-  // Backward compatibility: words introduced today before v0.3.0 refresh.
+  // Backward compatibility: words introduced today before v0.3 refresh.
   for (const lesson of allLessons) {
     if (lesson.kind !== 'word' || !lesson.wordCard || seen.has(lesson.id)) continue;
     const rev = state.reviews[lesson.wordCard.id];
